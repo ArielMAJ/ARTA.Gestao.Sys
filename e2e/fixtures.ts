@@ -1,0 +1,55 @@
+import { type Page, test as base, expect } from "@playwright/test";
+import { type Account, type Office, newCompany, newPerson } from "./api.js";
+
+export const button = (page: Page, name: string | RegExp) =>
+  page.getByRole("button", { name, exact: true });
+
+export async function enter(page: Page, { email, password }: Account) {
+  await page.goto("/login");
+  await page.getByLabel("E-mail").fill(email);
+  await page.getByLabel("Senha", { exact: true }).fill(password);
+  await button(page, "Entrar").click();
+  await expect(page).not.toHaveURL(/login/);
+}
+
+export async function choose(page: Page, label: string, option: string) {
+  // The page can already be in a dialog
+  const before = await button(page, "Fechar").count();
+  await button(page, new RegExp(`^${label}`)).last().click();
+  // Some options have an explanation after the name
+  const options = page.getByRole("button", { name: new RegExp(`^${option}`) });
+  await options.last().click();
+  // Until it closes, it is over the page
+  await expect(button(page, "Fechar")).toHaveCount(before);
+}
+
+export const test = base.extend<{
+  owner: Account;
+  office: Office;
+  noErrors: void;
+}>({
+  owner: async ({}, use) => use(newPerson("Joana Dona")),
+  /** A company whose owner is already logged in, in the browser. */
+  office: async ({ page, owner }, use) => {
+    const office = await newCompany(owner);
+    await enter(page, owner);
+    await expect(page.getByText("Guincho Boa Viagem").first()).toBeVisible();
+    await use(office);
+  },
+  noErrors: [
+    async ({ page }, use) => {
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      page.on("console", (message) => {
+        if (/Content Security Policy|Maximum update/.test(message.text())) {
+          errors.push(message.text());
+        }
+      });
+      await use();
+      expect(errors, "errors in the page").toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+
+export { expect };
