@@ -1,0 +1,52 @@
+# ARTA.Gestao.Sys
+
+Starts the whole ARTA Gestão de Serviços with one command, and tests it in a browser as a person would use it.
+
+```bash
+make up
+```
+
+It needs Docker, Git and Make. When it ends, open http://localhost:5173, create an account and register a company (any
+valid CNPJ works, such as 11.222.333/0001-81). The first account also takes care of the platform: in "Platform" it turns
+on emails, reading photos, the assistant and the connections, which begin off.
+
+| Address | |
+|---|---|
+| http://localhost:5173 | The app |
+| http://localhost:5001/health | The API |
+| http://localhost:8025 | The emails, which aren't really sent |
+
+How everything fits together: [docs/architecture.md](docs/architecture.md).
+
+## The services
+
+| Folder | Repository | |
+|---|---|---|
+| `web` | [ARTA.Gestao.WEB](https://github.com/ArielMAJ/ARTA.Gestao.WEB) | The app |
+| `api` | [ARTA.Gestao.API](https://github.com/ArielMAJ/ARTA.Gestao.API) | Companies, services, expenses and AI |
+| `sso` | [ARTA.SSO](https://github.com/ArielMAJ/ARTA.SSO) | Accounts and logins |
+| `notifications` | [ARTA.Notifications](https://github.com/ArielMAJ/ARTA.Notifications) | Emails |
+| `flags` | [ARTA.Flags](https://github.com/ArielMAJ/ARTA.Flags) | What is on, and for whom |
+
+`make up` gets each one at the version in `FOLDER.version`: a branch, a tag or a commit. They aren't submodules, because
+some of the repositories name commits with SHA-256 and others with SHA-1, and Git can't mix them. To work on one of them,
+change the files in its folder, or replace the folder with a link to yours: then it is used as it is.
+
+## AI
+
+By default a pretend model answers, always the same, so nothing costs money and nothing needs a key. To read real photos,
+copy `.env.example` to `.env`, fill in one of the two options in it, and run `make up` again.
+
+## Tests
+
+```bash
+make up-e2e   # a new system. It deletes the data of the last one
+make e2e
+```
+
+They create accounts and companies, read the emails and open their links, change forms, connect an assistant by OAuth, and
+check the size of a phone and of a computer. Each service runs them too, with its change and the `dev` of the others.
+
+## Never on a server
+
+The keys in `docker-compose.yaml` are public. They are only for your own computer.
