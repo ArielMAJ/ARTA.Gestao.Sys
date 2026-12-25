@@ -1,3 +1,4 @@
 CREATE DATABASE sso;
 CREATE DATABASE flags;
+CREATE DATABASE credits;
 CREATE DATABASE notifications;

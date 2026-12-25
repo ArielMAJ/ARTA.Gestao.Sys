@@ -29,12 +29,13 @@ flowchart TD
     api --> redis[("Redis<br/><i>limits</i>")]
     api -->|"whose login is this?"| sso["ARTA.SSO"]
     api -->|"what is on?"| flags["ARTA.Flags"]
+    api -->|"can this company use the AI?"| credits["ARTA.Credits"]
     api -->|"this was shared with you"| notifications["ARTA.Notifications"]
     sso -->|"confirm your email"| notifications
     api --> gateway["Vercel AI Gateway, or Google"] --> gemini["Gemini"]
 ```
 
-The three ARTA services serve other projects too. Each project has its own key in them, and only its own logins and flags.
+The four ARTA services serve other projects too. Each project has its own key in them, and only its own logins, flags and credits.
 
 ## 3. Who decides what
 
@@ -44,6 +45,7 @@ The three ARTA services serve other projects too. Each project has its own key i
 | ARTA.Gestao.API | In which companies the person is, with which role |
 | PostgreSQL | That a request for one company never reads another one |
 | ARTA.Flags | What is on, changed in the app by who takes care of the platform |
+| ARTA.Credits | How much of the AI each company can use, with rules changed in the same place |
 
 ## 4. Emails turned off
 

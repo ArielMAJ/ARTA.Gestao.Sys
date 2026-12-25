@@ -27,6 +27,7 @@ How everything fits together: [docs/architecture.md](docs/architecture.md).
 | `sso` | [ARTA.SSO](https://github.com/ArielMAJ/ARTA.SSO) | Accounts and logins |
 | `notifications` | [ARTA.Notifications](https://github.com/ArielMAJ/ARTA.Notifications) | Emails |
 | `flags` | [ARTA.Flags](https://github.com/ArielMAJ/ARTA.Flags) | What is on, and for whom |
+| `credits` | [ARTA.Credits](https://github.com/ArielMAJ/ARTA.Credits) | What each company can spend with the AI |
 
 `make up` gets each one at the version in `FOLDER.version`: a branch, a tag or a commit. They aren't submodules, because
 some of the repositories name commits with SHA-256 and others with SHA-1, and Git can't mix them. To work on one of them,
