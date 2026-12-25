@@ -45,6 +45,11 @@ services:
       ARTA_SSO_API_KEY: ${SSO_API_KEY:-local-only-login-key-change-it-on-servers}
       ARTA_FLAGS_URL: http://flags:3000
       ARTA_FLAGS_API_KEY: ${FLAGS_API_KEY:-local-only-flags-key-change-it-on-servers}
+      ARTA_CREDITS_URL: http://credits:3000
+      ARTA_CREDITS_API_KEY: ${CREDITS_API_KEY:-local-only-credits-key-change-it-on-servers}
+      OWNER_CONTACT: ${OWNER_CONTACT:-}
+      OWNER_EMAIL: ${OWNER_EMAIL:-owner@example.com}
+      SUPPORT_URL: ${SUPPORT_URL:-}
       NOTIFICATIONS_URL: http://notifications:3000
       NOTIFICATIONS_API_KEY: ${NOTIFICATIONS_API_KEY:-local-only-notifications-key-change-it-on-servers}
       # The ids of the accounts that take care of the platform. The first account is 1
@@ -66,6 +71,7 @@ services:
       redis: { condition: service_healthy }
       sso: { condition: service_healthy }
       flags: { condition: service_healthy }
+      credits: { condition: service_healthy }
       notifications: { condition: service_healthy }
       ai: { condition: service_healthy }
 
@@ -103,6 +109,20 @@ services:
       PROJECTS: >-
         [{"id": "gestao", "keys_sha256":
         ["${FLAGS_API_KEY_SHA256:-0d41558c396dbce22a99a4448f809d6b7939dddbe4bc1be9f98932f9ef9400ac}"]}]
+    depends_on:
+      db: { condition: service_healthy }
+
+  # What each company can spend with the AI. The admins of the platform change it in the app
+  credits:
+    <<: *safe
+    build: ./credits
+    environment:
+      <<: *postgres
+      POSTGRES_DATABASE: credits
+      PROJECTS: >-
+        [{"id": "gestao", "keys_sha256":
+        ["${CREDITS_API_KEY_SHA256:-0044a5b13a9043be149604e2af282d827496899ff66dd61fa823be5246297978}"],
+        "rules": {"starting_credits": 30, "prices": {"photo": 2, "audio": 2, "text": 1, "question": 1}}}]
     depends_on:
       db: { condition: service_healthy }
 

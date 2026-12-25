@@ -9,7 +9,7 @@ up: repositories ## Build and start the whole system. Open http://localhost:5173
 
 .PHONY: repositories
 repositories: ## Get the code of each service, at the versions that work together.
-	@for service in api=ARTA.Gestao.API web=ARTA.Gestao.WEB sso=ARTA.SSO notifications=ARTA.Notifications flags=ARTA.Flags; do \
+	@for service in api=ARTA.Gestao.API web=ARTA.Gestao.WEB sso=ARTA.SSO notifications=ARTA.Notifications flags=ARTA.Flags credits=ARTA.Credits; do \
 		./get-service.sh "$${service%%=*}" "$${service#*=}" || exit 1; \
 	done
 
@@ -20,7 +20,7 @@ e2e: ## Use the app in a browser, as a person would. It needs a new system, from
 .PHONY: up-e2e
 up-e2e: repositories ## Start a new system for the browser tests. It deletes what the last one had.
 	$(COMPOSE) down --volumes
-	ADMIN_USER_IDS=1,2 LIMITS_MULTIPLIER=20 $(COMPOSE) up --build --wait
+	ADMIN_USER_IDS=1,2,3 LIMITS_MULTIPLIER=20 $(COMPOSE) up --build --wait
 
 .PHONY: logs
 logs: ## Follow the logs of all services.

@@ -12,11 +12,16 @@ const PASSWORD = "Only-for-tests-1!";
 
 /**
  * Each account has one login, so what runs at the same time needs different ones. They
- * are the accounts 1 and 2 of a new system, which `make up-e2e` makes admins.
+ * are the first accounts of a new system, which `make up-e2e` makes admins.
  */
 export const ADMINS = {
   page: { name: "Ada Admin", email: "e2e-page@example.com", password: PASSWORD },
   api: { name: "Ana Admin", email: "e2e-api@example.com", password: PASSWORD },
+  credits: {
+    name: "Alda Admin",
+    email: "e2e-credits@example.com",
+    password: PASSWORD,
+  },
 };
 
 const random = () => Math.random().toString(36).slice(2, 10);
