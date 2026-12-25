@@ -1,0 +1,78 @@
+import { button, expect, test } from "../fixtures.js";
+
+const PAGES = [
+  "/", "/services", "/services/new", "/expenses", "/capture", "/assistant",
+  "/partners", "/partners/new", "/team", "/settings", "/settings/forms/new",
+  "/connections", "/account", "/more",
+];
+
+test("nothing goes out of a small phone", async ({ page, office: _ }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const path of PAGES) {
+    await page.goto(path);
+    await page.waitForTimeout(500);
+    const outside = await page.evaluate(() =>
+      [...document.querySelectorAll("button, [role], input, textarea, img")]
+        .filter((one) => {
+          const { right, width } = one.getBoundingClientRect();
+          if (!width || right <= innerWidth + 1) return false;
+          // What scrolls sideways can be longer
+          for (let at = one.parentElement; at; at = at.parentElement) {
+            const canScroll = getComputedStyle(at).overflowX === "auto";
+            if (canScroll && at.getBoundingClientRect().right <= innerWidth) {
+              return at.scrollWidth <= at.clientWidth;
+            }
+          }
+          return true;
+        })
+        .map((one) => one.getAttribute("aria-label") ?? one.textContent)
+    );
+    expect(outside, path).toEqual([]);
+  }
+});
+
+for (const [locale, title] of [
+  ["en-US", "Welcome back"],
+  ["pt-BR", "Bem-vindo de volta"],
+  ["es-AR", "Te damos la bienvenida"],
+]) {
+  test.describe(locale, () => {
+    test.use({ locale });
+    test("the language is the one of the device", async ({ page }) => {
+      await page.goto("/login");
+      await expect(page.getByText(title)).toBeVisible();
+    });
+  });
+}
+
+test("a chosen language and a chosen mode stay", async ({ page }) => {
+  await page.goto("/login");
+  await button(page, "Idioma e aparência").click();
+  await button(page, /^Idioma: /).click();
+  await button(page, "Español").click();
+  await expect(page.getByText("Te damos la bienvenida")).toBeVisible();
+  await button(page, "Cerrar").last().click();
+  await page.getByRole("switch", { name: "Modo oscuro" }).click();
+  await page.reload();
+  await expect(page.getByText("Te damos la bienvenida")).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Modo oscuro" })).toBeChecked();
+});
+
+test.describe("In the dark", () => {
+  test.use({ colorScheme: "dark" });
+  test("the page is never white, not even before the app", async ({ page }) => {
+    await page.route("**/*.js", (route) => route.abort());
+    await page.goto("/login");
+    const color = await page.evaluate(
+      () => getComputedStyle(document.documentElement).backgroundColor
+    );
+    expect(color).not.toBe("rgb(255, 255, 255)");
+    expect(color).not.toBe("rgba(0, 0, 0, 0)");
+  });
+});
+
+test("says what the system is and who made it", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByText("Sobre este sistema").click();
+  await expect(page.getByText("Ariel Menezes")).toBeVisible();
+});

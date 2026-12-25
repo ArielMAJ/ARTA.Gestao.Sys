@@ -1,0 +1,3 @@
+CREATE DATABASE sso;
+CREATE DATABASE flags;
+CREATE DATABASE notifications;
