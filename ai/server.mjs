@@ -98,6 +98,14 @@ function assist(messages) {
   const said = textOf(messages[last]);
   const answers = messages.slice(last + 1).filter(({ role }) => role === "tool");
   const ready = { content: "Pronto para revisão." };
+  if (said.includes("na página de cadastrar um pagador")) {
+    if (answers.length) return ready;
+    return call("save_partner", { name: "Seguradora Sul", contact: "75 99999-0000" });
+  }
+  if (said.includes("Estou nas categorias")) {
+    if (answers.length) return ready;
+    return call("save_category", { name: "Fardas" });
+  }
   if (said.includes("convide")) {
     if (answers.length) return ready;
     return call("invite_person", { email: "ana@example.com", role: "staff" });
@@ -127,11 +135,21 @@ function change(said) {
   return { ...now, ...(isExpense ? { status: "scheduled" } : { f_km: 80 }) };
 }
 
+/** What someone fills in by hand, and the AI completes: what was there stays */
+function fillIn(said) {
+  const now = JSON.parse(said.split("formulário:\n")[1].split("\n\n")[0]);
+  const [one] = page().filter(({ kind }) => kind === now.kind);
+  // Without the total, as the prices of the form can be others
+  return { ...one, partner: "", written_total: now.kind === "expense" ? 850 : null, ...now };
+}
+
 function answer({ messages, tools }) {
   if (tools?.length) return assist(messages);
   const asked = messages.filter(({ role }) => role === "user");
   const said = textOf(asked[0]);
-  const records = said.includes("Registro atual:")
+  const records = said.includes("preenchendo este registro")
+    ? [fillIn(said)]
+    : said.includes("Registro atual:")
     ? [change(said)]
     : REQUESTS.some((words) => said.includes(words))
     ? [{ kind: "request", description: said }]
