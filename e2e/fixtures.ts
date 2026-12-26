@@ -10,6 +10,22 @@ export const either = (...texts: string[]) =>
     `^(${texts.map((text) => text.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")).join("|")})$`
   );
 
+/** The star that opens the assistant: in the bar of a phone, or in the menu on the side.
+ * A tab with this name on a computer is of the version before it. */
+export const star = (page: Page) =>
+  page.viewportSize()!.width < 900
+    ? page.getByRole("tab", { name: "Assistente", exact: true })
+    : button(page, "Assistente");
+
+/** Opens where something new is written down. Says if it was with the star. */
+export async function openAdd(page: Page): Promise<boolean> {
+  const plus = button(page, either("Anotar", "Adicionar", "Novo registro"));
+  await expect(star(page).or(plus).first()).toBeVisible();
+  const hasStar = (await star(page).count()) > 0;
+  await (hasStar ? star(page) : plus.first()).click();
+  return hasStar;
+}
+
 export async function enter(page: Page, { email, password }: Account) {
   await page.goto("/login");
   await page.getByLabel("E-mail").fill(email);
