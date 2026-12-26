@@ -51,6 +51,28 @@ const page = (isSecondLook) => [
   },
 ];
 
+/** What someone says to change how the company works. */
+const SETUPS = [
+  {
+    kind: "partner",
+    name: "Seguradora Sul",
+    contact: "75 99999-0000",
+    form: "Guincho",
+    f_exit_fee: 210,
+  },
+  { kind: "category", name: "Fardas" },
+  {
+    kind: "form",
+    name: "Lavagem",
+    fields: [{ label: "Preço da lavagem", type: "money" }],
+  },
+  {
+    kind: "field",
+    form: "Guincho",
+    fields: [{ label: "Número da apólice", type: "text" }],
+  },
+];
+
 const textOf = ({ content }) =>
   typeof content === "string"
     ? content
@@ -72,8 +94,12 @@ function answer({ messages, tools }) {
     };
   }
   const asked = messages.filter(({ role }) => role === "user");
-  const isNothing = textOf(asked[0]).includes("nada");
-  const records = isNothing ? [] : page(asked.length > 1);
+  const said = textOf(asked[0]);
+  const records = said.includes("nada")
+    ? []
+    : said.includes("cadastra")
+      ? SETUPS
+      : page(asked.length > 1);
   return { content: JSON.stringify({ records }) };
 }
 
