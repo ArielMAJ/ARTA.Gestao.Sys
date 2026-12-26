@@ -79,7 +79,7 @@ const textOf = ({ content }) =>
     : (content ?? []).map(({ text }) => text ?? "").join(" ");
 
 /** What is asked about something that exists already, or isn't a record */
-const REQUESTS = ["como pago", "exclua", "convide", "quanto"];
+const REQUESTS = ["como pago", "exclua", "convide", "quanto", "encontre"];
 
 const call = (name, given) => ({
   content: null,
@@ -101,6 +101,12 @@ function assist(messages) {
   if (said.includes("convide")) {
     if (answers.length) return ready;
     return call("invite_person", { email: "ana@example.com", role: "staff" });
+  }
+  if (said.includes("encontre")) {
+    if (answers.length > 1) return { content: "Encontrei 1 serviço." };
+    if (!answers.length) return call("search_services", { search: "gol" });
+    const { id } = JSON.parse(textOf(answers[0])).items[0];
+    return call("show_found", { kind: "service", ids: [id] });
   }
   if (said.includes("como pago") || said.includes("exclua")) {
     if (answers.length > 1) return ready;

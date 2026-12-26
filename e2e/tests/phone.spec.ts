@@ -107,7 +107,15 @@ test("the history says who did what, and brings it back", async ({
 
   await page.goto("/history");
   await expect(page.getByText("Joana Dona cadastrou a empresa")).toBeVisible();
-  await button(page, either("Excluiu", "Exclusão")).click();
+  if (await button(page, /^Filtros/).count()) {
+    await button(page, /^Filtros/).click();
+  }
+  if (await button(page, /^Ação/).count()) {
+    await button(page, /^Ação/).click();
+    await page.getByText("Exclusão", { exact: true }).click();
+    const show = button(page, /^Exibir 1 registro/);
+    if (await button(page, /^Exibir/).count()) await show.click();
+  } else await button(page, "Exclusão").click();
   await expect(page.getByText("Joana Dona cadastrou a empresa")).toBeHidden();
   await expect(page.getByText("Joana Dona excluiu um serviço")).toBeVisible();
   await button(page, "Restaurar").click();
