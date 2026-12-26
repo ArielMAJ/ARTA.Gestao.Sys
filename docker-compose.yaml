@@ -150,7 +150,7 @@ services:
       APP_URL: ${APP_URL:-http://localhost:${WEB_PORT:-5173}}
       # It only knows the SHA-256 of the key
       PROJECTS: >-
-        [{"id": "gestao", "keys_sha256":
+        [{"id": "gestao", "name": "ARTA Gestão de Serviços", "keys_sha256":
         ["${SSO_API_KEY_SHA256:-764876a0a8e4df5fdbda74c5ffdc4a62b89474d9b214cab5807ed03f5c6e45e8}"],
         "app_url": "${APP_URL:-http://localhost:${WEB_PORT:-5173}}",
         "notifications_api_key": "${NOTIFICATIONS_API_KEY:-local-only-notifications-key-change-it-on-servers}",
@@ -200,6 +200,10 @@ services:
         [{"id": "gestao", "name": "ARTA Gestão de Serviços", "color": "#10233F",
         "api_key": "${NOTIFICATIONS_API_KEY:-local-only-notifications-key-change-it-on-servers}",
         "origins": ["${APP_URL:-http://localhost:${WEB_PORT:-5173}}"]}]
+      # Who hears about each new account, and about limits that were reached
+      REPORTS_TO: ${OWNER_EMAIL:-owner@example.com}
+      MAX_PER_HOUR: ${EMAILS_PER_HOUR:-80}
+      MAX_PER_DAY: ${EMAILS_PER_DAY:-300}
       SMTP_HOST: ${SMTP_HOST:-mailbox}
       SMTP_PORT: ${SMTP_PORT:-1025}
       SMTP_USER: ${SMTP_USER:-}
@@ -229,6 +233,9 @@ services:
   mailbox:
     <<: *safe
     image: axllent/mailpit:v1.27.11
+    environment:
+      # Refuses the others, to see what happens when an email can't be sent
+      MP_SMTP_ALLOWED_RECIPIENTS: ${MAILBOX_ALLOWS:-}
     ports:
       - "127.0.0.1:${MAILBOX_PORT:-8025}:8025"
 
