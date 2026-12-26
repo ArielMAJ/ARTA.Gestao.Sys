@@ -120,11 +120,20 @@ function assist(messages) {
   return { content: `Aqui está o que encontrei. ${messages.length}` };
 }
 
+/** Something that waits for a yes, with 80 km and nothing else different */
+function change(said) {
+  const now = JSON.parse(said.split("Registro atual:\n")[1].split("\n\n")[0]);
+  const isExpense = now.kind === "expense";
+  return { ...now, ...(isExpense ? { status: "scheduled" } : { f_km: 80 }) };
+}
+
 function answer({ messages, tools }) {
   if (tools?.length) return assist(messages);
   const asked = messages.filter(({ role }) => role === "user");
   const said = textOf(asked[0]);
-  const records = REQUESTS.some((words) => said.includes(words))
+  const records = said.includes("Registro atual:")
+    ? [change(said)]
+    : REQUESTS.some((words) => said.includes(words))
     ? [{ kind: "request", description: said }]
     : said.includes("nada")
     ? []

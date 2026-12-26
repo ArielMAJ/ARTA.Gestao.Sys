@@ -85,6 +85,9 @@ test("what is registered is corrected in its own page", async ({
 
 test("what is open is adjusted with words", async ({ page, office: _ }) => {
   await writeService(page);
+  await button(page, "Editar").click();
+  // In a previous version it was also outside of the editor
+  await expect(page.getByLabel("Observações")).toBeVisible();
   await button(page, "Ajustar com IA").click();
   await page.getByLabel("Alteração solicitada").fill("marca como pago");
   await button(page, "Preparar alteração").click();
