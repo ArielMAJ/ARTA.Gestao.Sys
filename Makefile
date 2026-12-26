@@ -15,7 +15,7 @@ repositories: ## Get the code of each service, at the versions that work togethe
 
 .PHONY: e2e
 e2e: ## Use the app in a browser, as a person would. It needs a new system, from `make up-e2e`.
-	cd e2e && npm ci && npx playwright install chromium && npm test
+	cd e2e && npm ci && npx playwright install chromium && npm test -- $(ONLY)
 
 .PHONY: up-e2e
 up-e2e: repositories ## Start a new system for the browser tests. It deletes what the last one had.

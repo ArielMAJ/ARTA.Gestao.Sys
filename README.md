@@ -45,7 +45,7 @@ copy `.env.example` to `.env`, fill in one of the two options in it, and run `ma
 
 ```bash
 make up-e2e   # a new system. It deletes the data of the last one
-make e2e
+make e2e          # or only one file: make e2e ONLY=backoffice
 ```
 
 They create accounts and companies, read the emails and open their links, change forms, connect an assistant by OAuth, create and delete a feature in the backoffice, and
