@@ -2,8 +2,10 @@ import { button, either, expect, test } from "../fixtures.js";
 
 const PAGES = [
   "/", "/services", "/services/new", "/expenses", "/capture", "/assistant",
-  "/partners", "/partners/new", "/team", "/settings", "/settings/forms/new",
-  "/connections", "/history", "/account", "/more",
+  "/partners", "/partners/new", "/team", "/settings", "/settings/company",
+  "/settings/forms", "/settings/forms/new", "/settings/categories",
+  "/settings/vocabulary", "/connections", "/history", "/usage", "/account",
+  "/new-company", "/more",
 ];
 
 test("nothing goes out of a small phone", async ({ page, office: _ }) => {
