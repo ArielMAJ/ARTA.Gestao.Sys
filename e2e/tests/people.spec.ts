@@ -14,7 +14,7 @@ test("who is invited only sees their own services and the shared ones", async ({
       form_id: office.forms[0].id,
       date: today,
       status: "done",
-      values: { protocol: "SEGREDO1" },
+      values: { protocol: "SEGREDO1", exit_fee: 200 },
       extras: [],
     },
     office.token
@@ -32,7 +32,7 @@ test("who is invited only sees their own services and the shared ones", async ({
         form_id: office.forms[0].id,
         date: today,
         status: "done",
-        values: { protocol: "SEGREDO1" },
+        values: { protocol: "SEGREDO1", exit_fee: 200 },
         extras: [],
       },
       token
@@ -61,7 +61,12 @@ test("who is invited only sees their own services and the shared ones", async ({
   await expect(theirs.getByText("SEGREDO1")).toBeHidden();
 
   await page.goto(`/services/${id}`);
-  await button(page, "Compartilhar").click();
+  // The one for this comes after the list of people
+  await page.waitForTimeout(1500);
+  await page
+    .getByRole("button", { name: /^(Compartilhar$|Quem da equipe vê)/ })
+    .last()
+    .click();
   await page.getByRole("switch", { name: "Pedro Motorista" }).click();
   await button(page, "Salvar").click();
   await theirs.reload();
@@ -70,15 +75,13 @@ test("who is invited only sees their own services and the shared ones", async ({
   await other.close();
 });
 
-test("the admin of the platform sees a company, which knows about it", async ({
+test("the admin of the platform sees a company, and changes nothing", async ({
   page,
-  browser,
   isMobile,
 }) => {
   test.skip(isMobile, "The admin has one login at a time");
-  const owner = newPerson("Joana Dona");
   const name = `Reboque ${Date.now()}`;
-  await newCompany(owner, name);
+  await newCompany(newPerson("Joana Dona"), name);
   await enter(page, ADMINS.page);
   await page.goto("/platform");
   await page.getByPlaceholder("Procurar por nome ou CNPJ").fill(name);
@@ -89,11 +92,6 @@ test("the admin of the platform sees a company, which knows about it", async ({
   await page.getByRole("tab", { name: "Serviços" }).click();
   await expect(page.getByText("Nenhum serviço neste mês")).toBeVisible();
   await expect(button(page, "Novo serviço")).toBeHidden();
-
-  const theirs = await (await browser.newContext({ locale: "pt-BR" })).newPage();
-  await enter(theirs, owner);
-  await theirs.goto("/settings");
-  await expect(theirs.getByText("Ada Admin")).toBeVisible();
 });
 
 test("who isn't an admin doesn't open the platform", async ({

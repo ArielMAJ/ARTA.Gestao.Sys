@@ -15,7 +15,7 @@ test("a company makes its own form, with its own price", async ({
     if (usual) await page.getByLabel("Valor de costume").fill(usual);
   };
   await add("Tamanho", "Texto");
-  await add("Preço da lavagem", "Valor em reais", "80");
+  await add("Preço da lavagem", "Valor em", "80");
   await add("Desconto", "Número");
 
   await button(page, "Adicionar linha").click();
@@ -40,6 +40,7 @@ test("a company makes its own form, with its own price", async ({
   await choose(page, "Tipo de serviço", "Lavagem");
   await expect(page.getByLabel("Preço da lavagem")).toHaveValue("80,00");
   await page.getByLabel("Desconto").fill("25");
+  await page.getByLabel("Tamanho").fill("Grande");
   await expect(page.getByTestId("total")).toHaveText(/60,00/);
   await button(page, "Salvar").click();
   await expect(page.getByTestId("total")).toHaveText(/60,00/);
