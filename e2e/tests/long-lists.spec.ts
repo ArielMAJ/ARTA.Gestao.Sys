@@ -8,10 +8,15 @@ const pad = (value: number) => String(value).padStart(2, "0");
 const nameOf = (number: number) => `Item ${String(number).padStart(3, "0")}.`;
 
 async function fill(
-  { id, token, forms }: Office,
+  page: Page,
+  { id, forms }: Office,
   kind: "expenses" | "services",
   many: number
 ) {
+  // Each account has one login, which is now the one of the browser
+  const token = await page.evaluate(() =>
+    localStorage.getItem("gestao.session")
+  );
   const towing = forms.find(({ name }) => name === "Guincho")!;
   const add = (number: number) => {
     const date = `2025-12-${pad(28 - Math.floor(number / 10))}`;
@@ -27,7 +32,7 @@ async function fill(
             form_id: towing.id,
             values: { protocol: nameOf(number), exit_fee: "10" },
           };
-    return ask("POST", `/companies/${id}/${kind}`, { date, ...own }, token);
+    return ask("POST", `/companies/${id}/${kind}`, { date, ...own }, token!);
   };
   // The first one of each day is the last one that was written
   for (let one = 9; one >= 0; one--) {
@@ -83,7 +88,7 @@ test("a long list goes on by itself, before anyone gets to its end", async ({
   page,
   office,
 }) => {
-  await fill(office, "expenses", MANY);
+  await fill(page, office, "expenses", MANY);
   // As far as a phone usually is from the API
   let asked = 0;
   await page.route(/companies\/.*\/expenses\?/, async (route) => {
@@ -111,7 +116,7 @@ test("who opens something of a long list comes back to the same place", async ({
   page,
   office,
 }) => {
-  await fill(office, "services", 120);
+  await fill(page, office, "services", 120);
   await page.goto("/services");
   await page.getByRole("switch", { name: "Filtrar por mês" }).click();
   const found = page.waitForResponse(/services\?.*search=item/);
@@ -142,7 +147,7 @@ test("when the next part doesn't come, there is how to try again", async ({
   page,
   office,
 }) => {
-  await fill(office, "expenses", 80);
+  await fill(page, office, "expenses", 80);
   let isBroken = true;
   await page.route(/\/expenses\?.*after=/, (route) =>
     isBroken
