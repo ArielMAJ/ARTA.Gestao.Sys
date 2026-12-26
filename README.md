@@ -14,6 +14,7 @@ on emails, reading photos, the assistant and the connections, which begin off.
 |---|---|
 | http://localhost:5173 | The app |
 | http://localhost:5001/health | The API |
+| http://localhost:5174 | The backoffice. Choose "Ada Admin" to enter, without a password |
 | http://localhost:8025 | The emails, which aren't really sent |
 
 How everything fits together: [docs/architecture.md](docs/architecture.md).
@@ -28,6 +29,8 @@ How everything fits together: [docs/architecture.md](docs/architecture.md).
 | `notifications` | [ARTA.Notifications](https://github.com/ArielMAJ/ARTA.Notifications) | Emails |
 | `flags` | [ARTA.Flags](https://github.com/ArielMAJ/ARTA.Flags) | What is on, and for whom |
 | `credits` | [ARTA.Credits](https://github.com/ArielMAJ/ARTA.Credits) | What each company can spend with the AI |
+| `backoffice-web` | [ARTA.Backoffice.WEB](https://github.com/ArielMAJ/ARTA.Backoffice.WEB) | Where every app is taken care of |
+| `backoffice-api` | [ARTA.Backoffice.API](https://github.com/ArielMAJ/ARTA.Backoffice.API) | Its server |
 
 `make up` gets each one at the version in `FOLDER.version`: a branch, a tag or a commit. They aren't submodules, because
 some of the repositories name commits with SHA-256 and others with SHA-1, and Git can't mix them. To work on one of them,
@@ -45,9 +48,9 @@ make up-e2e   # a new system. It deletes the data of the last one
 make e2e
 ```
 
-They create accounts and companies, read the emails and open their links, change forms, connect an assistant by OAuth, and
+They create accounts and companies, read the emails and open their links, change forms, connect an assistant by OAuth, create and delete a feature in the backoffice, and
 check the size of a phone and of a computer. Each service runs them too, with its change and the `dev` of the others.
 
 ## Never on a server
 
-The keys in `docker-compose.yaml` are public. They are only for your own computer.
+`account/server.mjs` pretends to be the ARTA account for the backoffice, and lets anyone be an admin. The keys in `docker-compose.yaml` are public. All of this is only for your own computer.

@@ -5,6 +5,8 @@
 /notifications
 /flags
 /credits
+/backoffice-api
+/backoffice-web
 node_modules/
 e2e/test-results/
 e2e/playwright-report/
