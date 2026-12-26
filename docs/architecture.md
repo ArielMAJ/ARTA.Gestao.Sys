@@ -32,6 +32,9 @@ flowchart TD
     api -->|"can this company use the AI?"| credits["ARTA.Credits"]
     api -->|"this was shared with you"| notifications["ARTA.Notifications"]
     sso -->|"confirm your email"| notifications
+    platform(["Who takes care of every app"]) --> backoffice["ARTA.Backoffice<br/><i>site and API</i>"]
+    backoffice -->|"changes, with an admin key"| flags
+    backoffice --> credits
     api --> gateway["Vercel AI Gateway, or Google"] --> gemini["Gemini"]
 ```
 
@@ -65,4 +68,5 @@ flowchart LR
 ## 5. Only on your computer
 
 One Postgres has the four databases, a [Mailpit](https://mailpit.axllent.org) keeps the emails, and `ai/server.mjs`
-pretends to be the AI Gateway. Online, each service has its own database, and all of them are in São Paulo.
+pretends to be the AI Gateway. `account/server.mjs` pretends to be the site of the ARTA account, where people log in to
+the backoffice. The real one is tested in ARTA.SSO. Online, each service has its own database, and all of them are in São Paulo.

@@ -75,6 +75,66 @@ services:
       notifications: { condition: service_healthy }
       ai: { condition: service_healthy }
 
+  # Where who takes care of every app changes features and credits
+  backoffice-web:
+    <<: *safe
+    build:
+      context: ./backoffice-web
+      args:
+        EXPO_PUBLIC_API_URL: ${BACKOFFICE_API_URL:-http://localhost:${BACKOFFICE_API_PORT:-5002}}
+    ports:
+      - "127.0.0.1:${BACKOFFICE_PORT:-5174}:5173"
+    depends_on:
+      backoffice-api: { condition: service_healthy }
+
+  backoffice-api:
+    <<: *safe
+    build: ./backoffice-api
+    environment:
+      APPLICATION_HOST: 0.0.0.0
+      APPLICATION_PORT: "3000"
+      REDIS_URL: redis://redis:6379/2
+      PUBLIC_URL: ${BACKOFFICE_API_URL:-http://localhost:${BACKOFFICE_API_PORT:-5002}}
+      APP_URL: ${BACKOFFICE_URL:-http://localhost:${BACKOFFICE_PORT:-5174}}
+      ARTA_SSO_URL: ${ACCOUNT_URL:-http://localhost:${ACCOUNT_PORT:-5003}}
+      ARTA_SSO_INTERNAL_URL: http://account:3000
+      ARTA_SSO_CLIENT_SECRET: local-only-account-secret
+      ADMIN_IDS: ada,ana
+      ARTA_FLAGS_URL: http://flags:3000
+      ARTA_FLAGS_ADMIN_KEY: ${FLAGS_ADMIN_KEY:-local-only-backoffice-flags-key-change-it-on-servers}
+      ARTA_CREDITS_URL: http://credits:3000
+      ARTA_CREDITS_ADMIN_KEY: ${CREDITS_ADMIN_KEY:-local-only-backoffice-credits-key-change-it-on-servers}
+      LIMITS_MULTIPLIER: ${LIMITS_MULTIPLIER:-1}
+    ports:
+      - "127.0.0.1:${BACKOFFICE_API_PORT:-5002}:3000"
+    depends_on:
+      redis: { condition: service_healthy }
+      flags: { condition: service_healthy }
+      credits: { condition: service_healthy }
+      account: { condition: service_healthy }
+
+  # Pretends to be the ARTA account for the backoffice: choose who to be, without a password
+  account:
+    <<: *safe
+    image: node:22-slim
+    user: node
+    command: ["node", "/account/server.mjs"]
+    environment:
+      PUBLIC_URL: ${ACCOUNT_URL:-http://localhost:${ACCOUNT_PORT:-5003}}
+      CLIENT_ID: backoffice
+      CLIENT_SECRET: local-only-account-secret
+      REDIRECT_URI: ${BACKOFFICE_API_URL:-http://localhost:${BACKOFFICE_API_PORT:-5002}}/login/arta
+    volumes:
+      - ./account:/account:ro
+    ports:
+      - "127.0.0.1:${ACCOUNT_PORT:-5003}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      start_period: 20s
+      start_interval: 1s
+
   # Accounts and logins
   sso:
     <<: *safe
@@ -106,6 +166,8 @@ services:
     environment:
       <<: *postgres
       POSTGRES_DATABASE: flags
+      # Of the backoffice, which changes every project
+      ADMIN_KEYS_SHA256: ${FLAGS_ADMIN_KEY_SHA256:-086cec81b098196f5e65daec8c5860ff96bcfee3c6bd4a70f525b24a3961daf6}
       PROJECTS: >-
         [{"id": "gestao", "keys_sha256":
         ["${FLAGS_API_KEY_SHA256:-0d41558c396dbce22a99a4448f809d6b7939dddbe4bc1be9f98932f9ef9400ac}"]}]
@@ -119,6 +181,7 @@ services:
     environment:
       <<: *postgres
       POSTGRES_DATABASE: credits
+      ADMIN_KEYS_SHA256: ${CREDITS_ADMIN_KEY_SHA256:-b198c2fa5ebc9f53ae43cd6142bd4f256ee6e9263df5f01790cd0671213c9297}
       PROJECTS: >-
         [{"id": "gestao", "keys_sha256":
         ["${CREDITS_API_KEY_SHA256:-0044a5b13a9043be149604e2af282d827496899ff66dd61fa823be5246297978}"],
