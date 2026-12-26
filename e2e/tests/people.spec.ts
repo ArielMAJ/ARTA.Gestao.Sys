@@ -61,12 +61,7 @@ test("who is invited only sees their own services and the shared ones", async ({
   await expect(theirs.getByText("SEGREDO1")).toBeHidden();
 
   await page.goto(`/services/${id}`);
-  // The one for this comes after the list of people
-  await page.waitForTimeout(1500);
-  await page
-    .getByRole("button", { name: /^(Compartilhar$|Quem da equipe vê)/ })
-    .last()
-    .click();
+  await button(page, /^Quem da equipe vê/).click();
   await page.getByRole("switch", { name: "Pedro Motorista" }).click();
   await button(page, "Salvar").click();
   await theirs.reload();
