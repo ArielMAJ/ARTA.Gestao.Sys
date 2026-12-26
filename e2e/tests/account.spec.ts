@@ -43,7 +43,7 @@ test("who takes care of the platform hears about a new account", async () => {
   await register(person);
   const mail = await emailWith("owner@example.com", person.email);
   expect(mail.From.Name).toBe("ARTA SSO");
-  expect(mail.Subject).toBe("New account in ARTA Gestão de Empresas");
+  expect(mail.Subject).toBe("New account in ARTA Gestão de Serviços");
   expect(mail.Text).toContain("Joana Dona");
 });
 
@@ -99,6 +99,9 @@ test.describe("With emails", () => {
       page.getByText(`Um link de confirmação foi enviado para ${person.email}.`)
     ).toBeVisible();
     const first = await linkIn(person.email, "confirm-email");
+    const resend = button(page, "Reenviar");
+    await expect(resend).toBeDisabled();
+    await expect(resend).toContainText(/(1:00|0:5\d)/);
     // A minute goes by
     await page.clock.fastForward(61_000);
     await button(page, "Reenviar").click();
