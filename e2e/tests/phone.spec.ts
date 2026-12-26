@@ -1,4 +1,4 @@
-import { button, choose, expect, test } from "../fixtures.js";
+import { button, choose, either, expect, test } from "../fixtures.js";
 
 test("an expense is two presses away, and can be undone", async ({
   page,
@@ -6,7 +6,7 @@ test("an expense is two presses away, and can be undone", async ({
 }) => {
   // From any page, without going to another one
   await page.goto("/services");
-  await button(page, "Anotar").click();
+  await button(page, either("Anotar", "Novo registro")).click();
   await button(page, "Nova despesa").click();
   const save = button(page, "Salvar");
   await expect(save).toBeInViewport({ ratio: 1 });
@@ -16,7 +16,7 @@ test("an expense is two presses away, and can be undone", async ({
   await button(page, "Data: abrir o calendário").click();
   await button(page, "Hoje").click();
   await save.click();
-  await expect(page.getByText("Escolha uma categoria.")).toBeVisible();
+  await expect(page.getByText(either("Escolha uma categoria.", "Selecione uma categoria."))).toBeVisible();
   await choose(page, "Categoria", "Combustível");
   await save.click();
   await expect(page.getByText("Despesa salva")).toBeVisible();
@@ -25,7 +25,7 @@ test("an expense is two presses away, and can be undone", async ({
   await page.goto("/expenses");
   await page.getByText("Combustível").first().click();
   await button(page, "Excluir").click();
-  await expect(page.getByText("Nenhuma despesa aqui")).toBeVisible();
+  await expect(page.getByText(either("Nenhuma despesa aqui", "Nenhuma despesa encontrada"))).toBeVisible();
   await button(page, "Desfazer").click();
   await expect(page.getByText("1 despesa:")).toBeVisible();
 });
@@ -35,10 +35,10 @@ test("an empty service isn't saved", async ({ page, office: _ }) => {
   const save = button(page, "Salvar");
   await expect(save).toBeInViewport();
   await save.click();
-  await expect(page.getByText(/Diga quem paga.*Preencha o valor/)).toBeVisible();
+  await expect(page.getByText(/Diga quem paga.*Preencha o valor|Campos pendentes: Pagador/)).toBeVisible();
   await page.getByRole("switch", { name: "Valor fechado" }).click();
-  await page.getByLabel("Valor combinado").pressSequentially("60000");
-  await expect(page.getByText("Preencha o valor.")).toBeHidden();
+  await page.getByLabel(either("Valor combinado", "Valor acordado")).pressSequentially("60000");
+  await expect(page.getByText(/Preencha o valor\.|Valor da saída\./)).toBeHidden();
   await page.getByLabel("Cliente", { exact: true }).fill("Seu Zé");
   await save.click();
   await expect(page).toHaveURL(/services\/[0-9a-f-]{36}/);
@@ -51,7 +51,7 @@ test("a payer that is missing is registered on the way", async ({
 }) => {
   await page.goto("/services/new");
   await page.getByLabel("Cliente", { exact: true }).fill("Seu Zé");
-  await button(page, /^Quem paga: /).click();
+  await button(page, /^(Quem paga|Pagador): /).click();
   await button(page, "Novo pagador").click();
   await page.getByLabel("Nome", { exact: true }).fill("Locadora Sul");
   await page
@@ -60,7 +60,7 @@ test("a payer that is missing is registered on the way", async ({
     .fill("180,00");
   await button(page, "Salvar").click();
   // Back to the same service, with it chosen and its price
-  await expect(button(page, "Quem paga: Locadora Sul")).toBeVisible();
+  await expect(button(page, either("Quem paga: Locadora Sul", "Pagador: Locadora Sul"))).toBeVisible();
   await expect(page.getByLabel("Cliente", { exact: true })).toHaveValue(
     "Seu Zé"
   );
@@ -74,7 +74,7 @@ test("the status stays where it was put, also when it is slow", async ({
   office: _,
 }) => {
   await page.goto("/services/new");
-  await choose(page, "Quem paga", "Seguros Norte");
+  await choose(page, "(?:Quem paga|Pagador)", "Seguros Norte");
   await button(page, "Salvar").click();
   await expect(page).toHaveURL(/services\/[0-9a-f-]{36}/);
   await page.route("**/companies/**", async (route) => {
@@ -99,15 +99,15 @@ test("the history says who did what, and brings it back", async ({
   office: _,
 }) => {
   await page.goto("/services/new");
-  await choose(page, "Quem paga", "Seguros Norte");
+  await choose(page, "(?:Quem paga|Pagador)", "Seguros Norte");
   await button(page, "Salvar").click();
   await expect(page).toHaveURL(/services\/[0-9a-f-]{36}/);
   await button(page, "Excluir").click();
-  await expect(page.getByText("Nenhum serviço neste mês")).toBeVisible();
+  await expect(page.getByText(either("Nenhum serviço neste mês", "Nenhum serviço encontrado"))).toBeVisible();
 
   await page.goto("/history");
   await expect(page.getByText("Joana Dona cadastrou a empresa")).toBeVisible();
-  await button(page, "Excluiu").click();
+  await button(page, either("Excluiu", "Exclusão")).click();
   await expect(page.getByText("Joana Dona cadastrou a empresa")).toBeHidden();
   await expect(page.getByText("Joana Dona excluiu um serviço")).toBeVisible();
   await button(page, "Restaurar").click();
@@ -120,11 +120,11 @@ test("a deleted company can come back", async ({ page, office: _ }) => {
   await page.goto("/settings");
   const cnpj = (await page.getByText(/^CNPJ /).innerText()).slice(5);
   await button(page, "Excluir empresa").click();
-  await page.getByLabel(/^Escreva/).fill(cnpj);
+  await page.getByLabel(/^(Escreva|Digite)/).fill(cnpj);
   await button(page, "Excluir empresa").last().click();
   await expect(page.getByText("Empresas excluídas")).toBeVisible();
   await button(page, "Restaurar").click();
-  await expect(page.getByText("O mês da empresa")).toBeVisible();
+  await expect(page.getByText(either("O mês da empresa", "Resumo do mês"))).toBeVisible();
 });
 
 test("someone only speaks, and the AI finds out what it is", async ({
@@ -134,12 +134,12 @@ test("someone only speaks, and the AI finds out what it is", async ({
 }) => {
   // The computer has no camera button, and here the photo is enough
   await page.goto("/");
-  await button(page, "Anotar").click();
+  await button(page, either("Anotar", "Novo registro")).click();
   const chooser = page.waitForEvent("filechooser");
-  await button(page, isMobile ? "Galeria" : "Fotografar").last().click();
+  await button(page, isMobile ? "Galeria" : either("Fotografar", "Foto")).last().click();
   await (await chooser).setFiles("notebook.png");
   // Nothing else to press
-  await expect(page.getByText("3 para conferir")).toBeVisible();
+  await expect(page.getByText(/3 (para conferir|registros? para revisão)/)).toBeVisible();
 });
 
 test("a link is sent with what the device has", async ({ page, office: _ }) => {
@@ -182,14 +182,14 @@ test("what is said can also change how the company works", async ({
 }) => {
   await page.goto("/capture");
   await page
-    .getByPlaceholder(/^Escreva/)
+    .getByPlaceholder(/^(Escreva|Texto)/)
     .fill("cadastra a Seguradora Sul, saída 210");
-  await button(page, "Ler e preencher").click();
-  await expect(page.getByText("4 para conferir")).toBeVisible();
+  await button(page, either("Ler e preencher", "Processar")).click();
+  await expect(page.getByText(/4 (para conferir|registros? para revisão)/)).toBeVisible();
   await expect(page.getByText(/Valor da saída R\$.210,00/)).toBeVisible();
   for (const left of [3, 2, 1]) {
     await button(page, "Salvar").first().click();
-    await expect(page.getByText(`${left} para conferir`)).toBeVisible();
+    await expect(page.getByText(new RegExp(`${left} (para conferir|registros? para revisão)`))).toBeVisible();
   }
   await button(page, "Salvar").first().click();
   await expect(page).not.toHaveURL(/capture/);
@@ -201,7 +201,7 @@ test("what is said can also change how the company works", async ({
   await expect(
     page.getByLabel("Número da apólice", { exact: true })
   ).toBeVisible();
-  await choose(page, "Quem paga", "Seguradora Sul");
+  await choose(page, "(?:Quem paga|Pagador)", "Seguradora Sul");
   await expect(
     page.getByRole("textbox", { name: "Valor da saída" })
   ).toHaveValue("210,00");

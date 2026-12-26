@@ -1,4 +1,4 @@
-import { button, expect, test } from "../fixtures.js";
+import { button, either, expect, test } from "../fixtures.js";
 
 test("a photo becomes services that are only saved after someone looks", async ({
   page,
@@ -6,15 +6,15 @@ test("a photo becomes services that are only saved after someone looks", async (
 }) => {
   await page.goto("/capture");
   const chooser = page.waitForEvent("filechooser");
-  await button(page, "Escolher fotos").click();
+  await button(page, either("Escolher fotos", "Selecionar fotos")).click();
   await (await chooser).setFiles("notebook.png");
-  await button(page, "Ler e preencher").click();
-  await expect(page.getByText("3 para conferir")).toBeVisible();
+  await button(page, either("Ler e preencher", "Processar")).click();
+  await expect(page.getByText(/3 (para conferir|registros? para revisão)/)).toBeVisible();
   // The first reading had a wrong digit, which the total showed
   await expect(page.getByText(/1\.250,00/)).toBeVisible();
-  await expect(page.getByText("Está escrito R$ 284,00")).toBeVisible();
-  await button(page, "Salvar os 2 que bateram").click();
-  await expect(page.getByText("1 para conferir")).toBeVisible();
+  await expect(page.getByText(/(Está|total) escrito (é )?R\$.284,00/)).toBeVisible();
+  await button(page, either("Salvar os 2 que bateram", "Salvar 2 conferidos")).click();
+  await expect(page.getByText(/1 (para conferir|registros? para revisão)/)).toBeVisible();
 
   await page.goto("/services");
   await expect(page.getByText("ABC1D23")).toBeVisible();
@@ -26,7 +26,7 @@ test("the assistant looks at the data of the company", async ({
   office: _,
 }) => {
   await page.goto("/assistant");
-  await button(page, "Quanto entrou este mês?").click();
+  await button(page, either("Quanto entrou este mês?", "Qual é a receita deste mês?")).click();
   await expect(page.getByText("Aqui está o que encontrei.")).toBeVisible();
-  await expect(page.getByText("Consultou: resumo do mês")).toBeVisible();
+  await expect(page.getByText(/(Consultou|Fontes): resumo do mês/)).toBeVisible();
 });

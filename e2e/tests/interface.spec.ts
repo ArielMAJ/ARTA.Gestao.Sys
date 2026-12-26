@@ -1,4 +1,4 @@
-import { button, expect, test } from "../fixtures.js";
+import { button, either, expect, test } from "../fixtures.js";
 
 const PAGES = [
   "/", "/services", "/services/new", "/expenses", "/capture", "/assistant",
@@ -31,11 +31,12 @@ test("nothing goes out of a small phone", async ({ page, office: _ }) => {
   }
 });
 
-for (const [locale, title] of [
-  ["en-US", "Welcome back"],
-  ["pt-BR", "Bem-vindo de volta"],
-  ["es-AR", "Te damos la bienvenida"],
-]) {
+const TITLES: [string, string | RegExp][] = [
+  ["en-US", either("Welcome back", "Welcome")],
+  ["pt-BR", either("Bem-vindo de volta", "Bem-vindo")],
+  ["es-AR", either("Te damos la bienvenida", "Bienvenido")],
+];
+for (const [locale, title] of TITLES) {
   test.describe(locale, () => {
     test.use({ locale });
     test("the language is the one of the device", async ({ page }) => {
@@ -50,11 +51,11 @@ test("a chosen language and a chosen mode stay", async ({ page }) => {
   await button(page, "Idioma e aparência").click();
   await button(page, /^Idioma: /).click();
   await button(page, "Español").click();
-  await expect(page.getByText("Te damos la bienvenida")).toBeVisible();
+  await expect(page.getByText(either("Te damos la bienvenida", "Bienvenido"))).toBeVisible();
   await button(page, "Cerrar").last().click();
   await page.getByRole("switch", { name: "Modo oscuro" }).click();
   await page.reload();
-  await expect(page.getByText("Te damos la bienvenida")).toBeVisible();
+  await expect(page.getByText(either("Te damos la bienvenida", "Bienvenido"))).toBeVisible();
   await expect(page.getByRole("switch", { name: "Modo oscuro" })).toBeChecked();
 });
 

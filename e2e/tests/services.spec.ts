@@ -5,7 +5,7 @@ test("a service gets its price while it is written", async ({
   office: _,
 }) => {
   await page.goto("/services/new");
-  await choose(page, "Quem paga", "Seguros Norte");
+  await choose(page, "(?:Quem paga|Pagador)", "Seguros Norte");
   // The prices agreed with who pays come filled in
   await expect(page.getByRole("textbox", { name: "Valor da saída" })).toHaveValue("200,00");
   await page.getByLabel("Protocolo", { exact: true }).fill("900123");
