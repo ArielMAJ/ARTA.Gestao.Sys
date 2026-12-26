@@ -3,7 +3,7 @@ import { button, expect, test } from "../fixtures.js";
 const PAGES = [
   "/", "/services", "/services/new", "/expenses", "/capture", "/assistant",
   "/partners", "/partners/new", "/team", "/settings", "/settings/forms/new",
-  "/connections", "/account", "/more",
+  "/connections", "/history", "/account", "/more",
 ];
 
 test("nothing goes out of a small phone", async ({ page, office: _ }) => {
