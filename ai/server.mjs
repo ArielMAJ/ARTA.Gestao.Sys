@@ -78,24 +78,49 @@ const textOf = ({ content }) =>
     ? content
     : (content ?? []).map(({ text }) => text ?? "").join(" ");
 
-function answer({ messages, tools }) {
-  if (tools?.length) {
-    const used = messages.findLast(({ role }) => role === "tool");
-    if (used) return { content: `Aqui está o que encontrei. ${messages.length}` };
-    return {
-      content: null,
-      tool_calls: [
-        {
-          id: "call_1",
-          type: "function",
-          function: { name: "get_overview", arguments: "{}" },
-        },
-      ],
-    };
+/** What is asked about something that exists already, or isn't a record */
+const REQUESTS = ["como pago", "exclua", "convide", "quanto"];
+
+const call = (name, given) => ({
+  content: null,
+  tool_calls: [
+    {
+      id: `call_${name}`,
+      type: "function",
+      function: { name, arguments: JSON.stringify(given) },
+    },
+  ],
+});
+
+/** Looks for the last service, and does what was asked with it. */
+function assist(messages) {
+  const last = messages.findLastIndex(({ role }) => role === "user");
+  const said = textOf(messages[last]);
+  const answers = messages.slice(last + 1).filter(({ role }) => role === "tool");
+  const ready = { content: "Pronto para revisão." };
+  if (said.includes("convide")) {
+    if (answers.length) return ready;
+    return call("invite_person", { email: "ana@example.com", role: "staff" });
   }
+  if (said.includes("como pago") || said.includes("exclua")) {
+    if (answers.length > 1) return ready;
+    if (!answers.length) return call("search_services", {});
+    const { id } = JSON.parse(textOf(answers[0])).items[0];
+    return said.includes("exclua")
+      ? call("remove_item", { kind: "service", which: id })
+      : call("change_service", { service_id: id, status: "paid" });
+  }
+  if (!answers.length) return call("get_overview", {});
+  return { content: `Aqui está o que encontrei. ${messages.length}` };
+}
+
+function answer({ messages, tools }) {
+  if (tools?.length) return assist(messages);
   const asked = messages.filter(({ role }) => role === "user");
   const said = textOf(asked[0]);
-  const records = said.includes("nada")
+  const records = REQUESTS.some((words) => said.includes(words))
+    ? [{ kind: "request", description: said }]
+    : said.includes("nada")
     ? []
     : said.includes("cadastra")
       ? SETUPS

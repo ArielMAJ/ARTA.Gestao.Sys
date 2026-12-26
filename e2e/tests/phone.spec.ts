@@ -191,7 +191,9 @@ test("what is said can also change how the company works", async ({
     await button(page, "Salvar").first().click();
     await expect(page.getByText(new RegExp(`${left} (para conferir|registros? para revisão)`))).toBeVisible();
   }
-  await button(page, "Salvar").first().click();
+  await button(page, /^(Salvar|Confirmar)$/)
+    .first()
+    .click();
   await expect(page).not.toHaveURL(/capture/);
 
   await page.goto("/settings");
