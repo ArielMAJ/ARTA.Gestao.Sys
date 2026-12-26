@@ -2,8 +2,10 @@ import { button, either, expect, test } from "../fixtures.js";
 
 const PAGES = [
   "/", "/services", "/services/new", "/expenses", "/capture", "/assistant",
-  "/partners", "/partners/new", "/team", "/settings", "/settings/forms/new",
-  "/connections", "/history", "/account", "/more",
+  "/partners", "/partners/new", "/team", "/settings", "/settings/company",
+  "/settings/forms", "/settings/forms/new", "/settings/categories",
+  "/settings/vocabulary", "/connections", "/history", "/usage", "/account",
+  "/new-company", "/more",
 ];
 
 test("nothing goes out of a small phone", async ({ page, office: _ }) => {
@@ -102,4 +104,27 @@ test("the home page loads with the shape of what is coming", async ({
   const after = (await balance.boundingBox())!.y - y;
   expect(after).toBeGreaterThan(20);
   expect(after).toBeLessThan(60);
+});
+
+test("the home page has the same size while it loads", async ({
+  page,
+  office: _,
+}) => {
+  // The first time that it opens is what it remembers
+  await expect(page.getByTestId("balance")).toBeVisible();
+  let answer = () => {};
+  const waiting = new Promise<void>((resolve) => (answer = resolve));
+  await page.route("**/overview*", async (route) => {
+    await waiting;
+    await route.continue();
+  });
+  await page.goto("/");
+  const shape = page.getByLabel("Carregando…");
+  await expect(shape).toBeVisible();
+  const { y, height } = (await shape.boundingBox())!;
+  answer();
+  await expect(shape).toHaveCount(0);
+  const last = (await button(page, /Convidar a equipe/).boundingBox())!;
+  // A text can take one more line than what was drawn
+  expect(Math.abs(last.y + last.height - (y + height))).toBeLessThan(60);
 });
