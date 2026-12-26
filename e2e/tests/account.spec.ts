@@ -99,6 +99,9 @@ test.describe("With emails", () => {
       page.getByText(`Um link de confirmação foi enviado para ${person.email}.`)
     ).toBeVisible();
     const first = await linkIn(person.email, "confirm-email");
+    const resend = button(page, "Reenviar");
+    await expect(resend).toBeDisabled();
+    await expect(resend).toContainText(/(1:00|0:5\d)/);
     // A minute goes by
     await page.clock.fastForward(61_000);
     await button(page, "Reenviar").click();
