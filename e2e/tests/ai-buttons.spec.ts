@@ -17,7 +17,7 @@ test("the AI fills in a service, keeps what was written, and the person saves it
   const client = page.getByLabel("Cliente", { exact: true });
   await client.fill("Seu Zé");
   await fillIn(page);
-  await expect(page.getByLabel("Protocolo")).toHaveValue("11225566");
+  await expect(page.getByLabel("Protocolo", { exact: true })).toHaveValue("11225566");
   await expect(client).toHaveValue("Seu Zé");
   await expect(page).toHaveURL(/services\/new/);
   await button(page, "Salvar").last().click();
@@ -57,4 +57,26 @@ test("a page of the settings asks for a change, which waits for a yes", async ({
   await expect(
     page.getByRole("button", { name: /Fardas/ })
   ).toBeVisible();
+});
+
+test("what is typed right after saving is kept", async ({ page, office: _ }) => {
+  await page.goto("/settings");
+  const city = page.getByLabel("Cidade");
+  // The answer with what was saved only comes after the next thing is written
+  let answer = () => {};
+  const isWritten = new Promise<void>((done) => (answer = done));
+  await city.fill("Feira");
+  await page.route("**/me", async (route) => {
+    await isWritten;
+    await route.fallback();
+  });
+  const asked = page.waitForRequest("**/me");
+  await button(page, "Salvar").last().click();
+  await asked;
+  await city.fill("Serrinha");
+  const answered = page.waitForResponse("**/me");
+  answer();
+  await answered;
+  await page.waitForTimeout(500);
+  await expect(city).toHaveValue("Serrinha");
 });
