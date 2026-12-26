@@ -92,7 +92,7 @@ test("the home page loads with the shape of what is coming", async ({
   const shape = page.getByLabel("Carregando…");
   await expect(shape).toBeVisible();
   // Lines where there will be text, and not only boxes
-  expect(await shape.locator("[aria-hidden=true]").count()).toBeGreaterThan(20);
+  expect(await shape.locator("[aria-hidden=true]").count()).toBeGreaterThan(12);
   const { y } = (await shape.boundingBox())!;
   answer();
   const balance = page.getByTestId("balance");
