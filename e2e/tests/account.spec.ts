@@ -92,12 +92,15 @@ test.describe("With emails", () => {
   test("asking for the link again sends another", async ({ page }) => {
     const person = newPerson();
     await turn("emails", true, [person.email]);
+    await page.clock.install();
     await page.goto("/login");
     await createAccount(page, person);
     await expect(
       page.getByText(`Um link de confirmação foi enviado para ${person.email}.`)
     ).toBeVisible();
     const first = await linkIn(person.email, "confirm-email");
+    // A minute goes by
+    await page.clock.fastForward(61_000);
     await button(page, "Reenviar").click();
     await expect(page.getByText("Novo link enviado.", { exact: false })).toBeVisible();
     await expect
