@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { API_URL } from "../api.js";
-import { button, expect, test } from "../fixtures.js";
+import { button, either, expect, test } from "../fixtures.js";
 
 const BACK = "http://127.0.0.1:9/callback";
 
@@ -39,7 +39,7 @@ test("another assistant connects, and uses the data of one company", async ({
   });
   await page.goto(`${API_URL}/authorize?${question}`);
   await expect(page.getByText("Assistente de Teste")).toBeVisible();
-  await button(page, "Permitir").click();
+  await button(page, either("Permitir", "Autorizar")).click();
   await expect.poll(() => code).not.toBeNull();
 
   const given = await fetch(`${API_URL}/token`, {
@@ -75,7 +75,7 @@ test("another assistant connects, and uses the data of one company", async ({
 
   // Disconnecting ends it at once
   await page.goto("/connections");
-  await button(page, "Desconectar").click();
-  await expect(page.getByText("Nenhum app conectado.")).toBeVisible();
+  await button(page, either("Desconectar", "Revogar")).click();
+  await expect(page.getByText(either("Nenhum app conectado.", "Nenhuma integração."))).toBeVisible();
   expect((await call("list_partners")).status).toBe(401);
 });

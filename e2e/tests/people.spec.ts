@@ -1,5 +1,5 @@
 import { ADMINS, ask, newCompany, newPerson, register } from "../api.js";
-import { button, enter, expect, test } from "../fixtures.js";
+import { button, either, enter, expect, test } from "../fixtures.js";
 
 test("who is invited only sees their own services and the shared ones", async ({
   page,
@@ -54,14 +54,14 @@ test("who is invited only sees their own services and the shared ones", async ({
   await button(theirs, "Aceitar convite").click();
   await expect(theirs.getByText("Guincho Boa Viagem").first()).toBeVisible();
   await theirs.goto("/services");
-  await expect(theirs.getByText("Nenhum serviço neste mês")).toBeVisible();
+  await expect(theirs.getByText(either("Nenhum serviço neste mês", "Nenhum serviço encontrado"))).toBeVisible();
   await theirs.goto("/settings");
   await expect(theirs).not.toHaveURL(/settings/);
   await theirs.goto(`/services/${id}`);
   await expect(theirs.getByText("SEGREDO1")).toBeHidden();
 
   await page.goto(`/services/${id}`);
-  await button(page, /^Quem da equipe vê/).click();
+  await button(page, /^(Quem da equipe vê|Acesso ao serviço)/).click();
   await page.getByRole("switch", { name: "Pedro Motorista" }).click();
   await button(page, "Salvar").click();
   await theirs.reload();
@@ -79,13 +79,13 @@ test("the admin of the platform sees a company, and changes nothing", async ({
   await newCompany(newPerson("Joana Dona"), name);
   await enter(page, ADMINS.page);
   await page.goto("/platform");
-  await page.getByPlaceholder("Procurar por nome ou CNPJ").fill(name);
-  await expect(button(page, "Ver")).toHaveCount(1);
-  await button(page, "Ver").click();
-  await expect(page.getByText("O mês da empresa")).toBeVisible();
-  await expect(page.getByText("Visita da plataforma")).toBeVisible();
+  await page.getByPlaceholder(either("Procurar por nome ou CNPJ", "Pesquisar por nome ou CNPJ")).fill(name);
+  await expect(button(page, either("Ver", "Consultar"))).toHaveCount(1);
+  await button(page, either("Ver", "Consultar")).click();
+  await expect(page.getByText(either("O mês da empresa", "Resumo do mês"))).toBeVisible();
+  await expect(page.getByText(/Visita da plataforma|Consulta da plataforma/)).toBeVisible();
   await page.getByRole("tab", { name: "Serviços" }).click();
-  await expect(page.getByText("Nenhum serviço neste mês")).toBeVisible();
+  await expect(page.getByText(either("Nenhum serviço neste mês", "Nenhum serviço encontrado"))).toBeVisible();
   await expect(button(page, "Novo serviço")).toBeHidden();
 });
 
@@ -94,5 +94,5 @@ test("who isn't an admin doesn't open the platform", async ({
   office: _,
 }) => {
   await page.goto("/platform");
-  await expect(page.getByText("Todas as empresas")).toBeHidden();
+  await expect(page.getByText(/Todas as empresas|Empresas/)).toBeHidden();
 });

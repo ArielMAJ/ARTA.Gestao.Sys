@@ -4,6 +4,12 @@ import { type Account, type Office, newCompany, newPerson } from "./api.js";
 export const button = (page: Page, name: string | RegExp) =>
   page.getByRole("button", { name, exact: true });
 
+/** What a text is in the version that is live and in the next one. */
+export const either = (...texts: string[]) =>
+  new RegExp(
+    `^(${texts.map((text) => text.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")).join("|")})$`
+  );
+
 export async function enter(page: Page, { email, password }: Account) {
   await page.goto("/login");
   await page.getByLabel("E-mail").fill(email);

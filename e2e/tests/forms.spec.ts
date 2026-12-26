@@ -1,4 +1,4 @@
-import { button, choose, expect, test } from "../fixtures.js";
+import { button, choose, either, expect, test } from "../fixtures.js";
 
 test("a company makes its own form, with its own price", async ({
   page,
@@ -6,27 +6,27 @@ test("a company makes its own form, with its own price", async ({
 }) => {
   await page.goto("/settings");
   await button(page, "Novo tipo de serviço").click();
-  await page.getByLabel("Nome do tipo de serviço").fill("Lavagem");
+  await page.getByLabel(either("Nome do tipo de serviço", "Nome")).fill("Lavagem");
 
   const add = async (name: string, type: string, usual?: string) => {
     await button(page, "Adicionar campo").click();
     await page.getByLabel("Nome do campo").last().fill(name);
-    await choose(page, "O que se escreve nele", type);
-    if (usual) await page.getByLabel("Valor de costume").fill(usual);
+    await choose(page, "(?:O que se escreve nele|Tipo do campo)", type);
+    if (usual) await page.getByLabel(either("Valor de costume", "Valor padrão")).fill(usual);
   };
   await add("Tamanho", "Texto");
-  await add("Preço da lavagem", "Valor em", "80");
+  await add("Preço da lavagem", "(?:Valor em|Valor monetário)", "80");
   await add("Desconto", "Número");
 
-  await button(page, "Adicionar linha").click();
-  await page.getByLabel("Nome da linha").fill("Lavagem");
-  await choose(page, "Campo com o valor", "Preço da lavagem");
-  await button(page, "Adicionar linha").click();
-  await page.getByLabel("Nome da linha").last().fill("Desconto");
-  await choose(page, "Tipo de conta", "Porcentagem");
-  await choose(page, "Campo com a porcentagem", "Desconto");
+  await button(page, either("Adicionar linha", "Adicionar item")).click();
+  await page.getByLabel(/^(Nome da linha|Nome do item)/).fill("Lavagem");
+  await choose(page, "(?:Campo com o valor|Campo do valor)", "Preço da lavagem");
+  await button(page, either("Adicionar linha", "Adicionar item")).click();
+  await page.getByLabel(/^(Nome da linha|Nome do item)/).last().fill("Desconto");
+  await choose(page, "(?:Tipo de conta|Tipo de cálculo)", "Porcentagem");
+  await choose(page, "(?:Campo com a porcentagem|Campo da porcentagem)", "Desconto");
   await page
-    .getByRole("switch", { name: "Descontar em vez de somar" })
+    .getByRole("switch", { name: either("Descontar em vez de somar", "Aplicar como desconto") })
     .last()
     .click();
   // The price can be tried before saving
