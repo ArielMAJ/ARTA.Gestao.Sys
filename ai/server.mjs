@@ -144,6 +144,10 @@ function fillIn(said) {
 }
 
 function answer({ messages, tools }) {
+  if (textOf(messages[0]).startsWith("Dê um nome a esta conversa")) {
+    const [asked] = textOf(messages.at(-1)).replace("Pessoa: ", "").split("\n");
+    return { content: `Sobre ${asked.split(" ").slice(-2).join(" ").replace("?", "")}` };
+  }
   if (tools?.length) return assist(messages);
   const asked = messages.filter(({ role }) => role === "user");
   const said = textOf(asked[0]);
@@ -175,9 +179,25 @@ createServer(async (request, response) => {
   const isSlow = textOf(body.messages.findLast(({ role }) => role === "user"))
     .includes("devagar");
   await new Promise((done) => setTimeout(done, isSlow ? 5000 : 600));
-  send(200, {
-    model: body.model,
-    choices: [{ message: { role: "assistant", ...answer(body) } }],
-    usage: { prompt_tokens: 1500, completion_tokens: 400, cost: 0.0026 },
-  });
+  const message = { role: "assistant", ...answer(body) };
+  const usage = { prompt_tokens: 1500, completion_tokens: 400, cost: 0.0026 };
+  if (body.stream) return write(response, body.model, message, usage, isSlow);
+  send(200, { model: body.model, choices: [{ message }], usage });
 }).listen(3000);
+
+/** Word by word, as the real one */
+async function write(response, model, message, usage, isSlow) {
+  response.writeHead(200, { "Content-Type": "text/event-stream" });
+  const send = (piece) =>
+    response.write(`data: ${JSON.stringify({ model, choices: [], ...piece })}\n\n`);
+  const words = (message.content ?? "").split(/(?<= )/);
+  for (const content of words) {
+    send({ choices: [{ delta: { content } }] });
+    await new Promise((done) => setTimeout(done, isSlow ? 700 : 40));
+  }
+  const calls = message.tool_calls?.map((one, index) => ({ index, ...one }));
+  if (calls) send({ choices: [{ delta: { tool_calls: calls } }] });
+  send({ choices: [{ delta: {}, finish_reason: calls ? "tool_calls" : "stop" }] });
+  send({ usage });
+  response.end("data: [DONE]\n\n");
+}
