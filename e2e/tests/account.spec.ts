@@ -43,7 +43,7 @@ test("who takes care of the platform hears about a new account", async () => {
   await register(person);
   const mail = await emailWith("owner@example.com", person.email);
   expect(mail.From.Name).toBe("ARTA SSO");
-  expect(mail.Subject).toBe("New account in ARTA Gestão de Serviços");
+  expect(mail.Subject).toBe("New account in ARTA Gestão de Empresas");
   expect(mail.Text).toContain("Joana Dona");
 });
 
