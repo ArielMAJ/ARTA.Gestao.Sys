@@ -46,10 +46,11 @@ test("a page of the settings asks for a change, which waits for a yes", async ({
   page,
   office: _,
 }) => {
-  await page.goto("/settings");
-  // The vocabulary, the categories and the company
-  await expect(button(page, "Pedir à IA")).toHaveCount(3);
-  await button(page, "Pedir à IA").nth(1).click();
+  for (const area of ["company", "vocabulary", "categories"]) {
+    await page.goto(`/settings/${area}`);
+    await expect(button(page, "Pedir à IA")).toHaveCount(1);
+  }
+  await button(page, "Pedir à IA").click();
   await page.getByLabel("Solicitação").fill("adicione Fardas");
   await button(page, "Enviar").last().click();
   await expect(page.getByText("Fardas", { exact: true })).toBeVisible();
@@ -60,7 +61,7 @@ test("a page of the settings asks for a change, which waits for a yes", async ({
 });
 
 test("what is typed right after saving is kept", async ({ page, office: _ }) => {
-  await page.goto("/settings");
+  await page.goto("/settings/company");
   const city = page.getByLabel("Cidade");
   // The answer with what was saved only comes after the next thing is written
   let answer = () => {};
