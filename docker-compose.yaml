@@ -232,7 +232,7 @@ services:
   # A mailbox for tests: http://localhost:8025
   mailbox:
     <<: *safe
-    image: axllent/mailpit:v1.27.11
+    image: axllent/mailpit:v1.35.1
     environment:
       # Refuses the others, to see what happens when an email can't be sent
       MP_SMTP_ALLOWED_RECIPIENTS: ${MAILBOX_ALLOWS:-}
