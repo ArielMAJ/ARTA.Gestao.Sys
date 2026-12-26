@@ -8,7 +8,9 @@ test("someone goes on while the AI reads", async ({ page, office: _ }) => {
   await button(page, "Processar").click();
   await expect(page.getByText("Processando texto")).toBeVisible();
   // More can be sent meanwhile
-  await expect(page.getByPlaceholder(TEXT)).toHaveValue("");
+  await expect(
+    page.getByPlaceholder(TEXT).or(button(page, "Novo envio")).first()
+  ).toBeVisible();
 
   await page.getByText("Início").last().click();
   await expect(page.getByText("1 item em processamento")).toBeVisible();

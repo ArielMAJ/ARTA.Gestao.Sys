@@ -62,7 +62,9 @@ test("without credits nothing is read, and everything else works", async ({
   await page.getByPlaceholder(/Escreva|Texto/).fill("guincho 340 km, 1.250,00");
   await button(page, either("Ler e preencher", "Processar")).click();
   await expect(
-    page.getByText(/A empresa não tem créditos para isso agora|Créditos insuficientes/)
+    page
+      .getByText(/A empresa não tem créditos para isso agora|Créditos insuficientes/)
+      .first()
   ).toBeVisible();
   await button(page, "Novo serviço").click();
   await expect(page).toHaveURL(/services\/new/);
