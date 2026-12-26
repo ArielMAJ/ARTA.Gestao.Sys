@@ -1,6 +1,6 @@
 # ARTA.Gestao.Sys
 
-Starts the whole ARTA Gestão de Serviços with one command, and tests it in a browser as a person would use it.
+Starts the whole ARTA Gestão de Empresas with one command, and tests it in a browser as a person would use it.
 
 ```bash
 make up

@@ -14,7 +14,7 @@ flowchart LR
     team(["Who works in it"]) -->|"their own services"| system
     platform(["Who takes care of the platform"]) -->|"looks, turns features on"| system
     assistant["Claude, Gemini CLI, ..."] -->|"MCP, with what a person allowed"| system
-    system["ARTA Gestão de Serviços"] --> gemini["Gemini"]
+    system["ARTA Gestão de Empresas"] --> gemini["Gemini"]
     system --> email["Email server"]
 ```
 
