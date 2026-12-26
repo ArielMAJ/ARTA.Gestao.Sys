@@ -1,5 +1,25 @@
-import { linkIn, newCnpj, newPerson, register, turn } from "../api.js";
+import type { Page } from "@playwright/test";
+import {
+  type Account,
+  emailWith,
+  linkIn,
+  newCnpj,
+  newPerson,
+  register,
+  turn,
+  unreachablePerson,
+} from "../api.js";
 import { button, either, enter, expect, test } from "../fixtures.js";
+
+const NOT_SENT = "Não foi possível enviar o e-mail. Tente novamente em instantes.";
+
+async function createAccount(page: Page, person: Account) {
+  await page.getByRole("switch", { name: "Criar conta" }).click();
+  await page.getByLabel("Nome completo").fill(person.name);
+  await page.getByLabel("E-mail").fill(person.email);
+  await page.getByLabel("Senha", { exact: true }).fill(person.password);
+  await button(page, "Criar conta").click();
+}
 
 test("someone creates an account and a company, and starts", async ({
   page,
@@ -7,11 +27,7 @@ test("someone creates an account and a company, and starts", async ({
   const person = newPerson("Joana Dona");
   await page.goto("/");
   await expect(page).toHaveURL(/login/);
-  await page.getByRole("switch", { name: "Criar conta" }).click();
-  await page.getByLabel("Nome completo").fill(person.name);
-  await page.getByLabel("E-mail").fill(person.email);
-  await page.getByLabel("Senha", { exact: true }).fill(person.password);
-  await button(page, "Criar conta").click();
+  await createAccount(page, person);
 
   await page.getByLabel("CNPJ", { exact: true }).fill("11.111.111/1111-11");
   await page.getByLabel("Nome da empresa", { exact: true }).fill("Socorro Dois Irmãos");
@@ -20,6 +36,15 @@ test("someone creates an account and a company, and starts", async ({
   // It is the name of the company that shows from now on, not the one of the system
   await expect(page.getByText("Socorro Dois Irmãos").first()).toBeVisible();
   await expect(page.getByText(either("Primeiros passos", "Configuração inicial"))).toBeVisible();
+});
+
+test("who takes care of the platform hears about a new account", async () => {
+  const person = newPerson("Joana Dona");
+  await register(person);
+  const mail = await emailWith("owner@example.com", person.email);
+  expect(mail.From.Name).toBe("ARTA SSO");
+  expect(mail.Subject).toBe("New account in ARTA Gestão de Serviços");
+  expect(mail.Text).toContain("Joana Dona");
 });
 
 test("a wrong password doesn't open an account", async ({ page }) => {
@@ -62,6 +87,70 @@ test.describe("With emails", () => {
     await expect(page.getByText("E-mail confirmado")).toBeVisible();
     await button(page, "Continuar").click();
     await expect(page.getByLabel("Nome da empresa", { exact: true })).toBeVisible();
+  });
+
+  test("asking for the link again sends another", async ({ page }) => {
+    const person = newPerson();
+    await turn("emails", true, [person.email]);
+    await page.goto("/login");
+    await createAccount(page, person);
+    await expect(
+      page.getByText(`Um link de confirmação foi enviado para ${person.email}.`)
+    ).toBeVisible();
+    const first = await linkIn(person.email, "confirm-email");
+    await button(page, "Reenviar").click();
+    await expect(page.getByText("Novo link enviado.", { exact: false })).toBeVisible();
+    await expect
+      .poll(() => linkIn(person.email, "confirm-email"))
+      .not.toBe(first);
+    await expect(page.getByText(NOT_SENT)).toHaveCount(0);
+  });
+
+  test("an email that can't be sent is said, and not that it was", async ({
+    page,
+  }) => {
+    const person = unreachablePerson();
+    await turn("emails", true, [person.email]);
+    await page.goto("/login");
+    await createAccount(page, person);
+    await expect(page.getByText("Confirme seu e-mail")).toBeVisible();
+    await expect(page.getByText(NOT_SENT)).toBeVisible();
+    const unsent = page.getByText(
+      `Não foi possível enviar o link de confirmação para ${person.email}.`,
+      { exact: false }
+    );
+    await expect(unsent).toBeVisible();
+
+    // The account exists. Opening it again, nobody knows if there was an email
+    await page.reload();
+    await expect(page.getByText(/^Para continuar, confirme/)).toBeVisible();
+    await expect(page.getByText(NOT_SENT)).toHaveCount(0);
+    await button(page, "Reenviar").click();
+    await expect(page.getByText(NOT_SENT)).toBeVisible();
+    await expect(unsent).toBeVisible();
+    await expect(page.getByText(/foi enviado para|Novo link enviado/)).toHaveCount(0);
+    await expect(page.getByText(/Login temporariamente/)).toHaveCount(0);
+  });
+
+  test("asking for a new password while the emails are down", async ({
+    page,
+  }) => {
+    const person = newPerson();
+    await turn("emails", true, [person.email]);
+    // Stopping the service would break the other tests
+    await page.route("**/auth/password-reset", (route) =>
+      route.fulfill({
+        status: 503,
+        headers: { "Access-Control-Allow-Origin": "*" },
+        json: { error: { code: "EMAIL_NOT_SENT", message: "x" } },
+      })
+    );
+    await page.goto("/forgot-password");
+    await page.getByLabel("E-mail").filter({ visible: true }).fill(person.email);
+    await button(page, "Enviar link").click();
+    await expect(page.getByText(NOT_SENT)).toBeVisible();
+    await expect(page.getByText("Verifique seu e-mail")).toHaveCount(0);
+    await expect(button(page, "Enviar link")).toBeEnabled();
   });
 
   test("turning emails off lets everyone in", async ({ page }) => {

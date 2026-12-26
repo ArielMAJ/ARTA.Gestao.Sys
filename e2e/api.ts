@@ -135,6 +135,31 @@ export async function turn(
   );
 }
 
+/** Someone whose emails the fake mail server refuses. */
+export const unreachablePerson = (): Account => {
+  const person = newPerson();
+  return { ...person, email: person.email.replace("@", "@refused.") };
+};
+
+/** The newest email to someone that has a text. */
+export async function emailWith(email: string, text: string) {
+  const query = encodeURIComponent(`to:"${email}" "${text}"`);
+  for (let tries = 0; tries < 40; tries++) {
+    const found = await fetch(`${MAILBOX_URL}/api/v1/search?query=${query}`);
+    const { messages } = (await found.json()) as { messages: { ID: string }[] };
+    if (messages.length) {
+      const mail = await fetch(`${MAILBOX_URL}/api/v1/message/${messages[0].ID}`);
+      return (await mail.json()) as {
+        From: { Name: string };
+        Subject: string;
+        Text: string;
+      };
+    }
+    await new Promise((done) => setTimeout(done, 250));
+  }
+  throw new Error(`No email for ${email} with ${text}`);
+}
+
 /** The address of the last email to someone, from the fake mail server. */
 export async function linkIn(email: string, path: string): Promise<string> {
   const read = async (what: string) =>
