@@ -77,3 +77,29 @@ test("says what the system is and who made it", async ({ page }) => {
   await page.getByText("Sobre este sistema").click();
   await expect(page.getByText("Ariel Menezes")).toBeVisible();
 });
+
+test("the home page loads with the shape of what is coming", async ({
+  page,
+  office: _,
+}) => {
+  let answer = () => {};
+  const waiting = new Promise<void>((resolve) => (answer = resolve));
+  await page.route("**/overview*", async (route) => {
+    await waiting;
+    await route.continue();
+  });
+  await page.goto("/");
+  const shape = page.getByLabel("Carregando…");
+  await expect(shape).toBeVisible();
+  // Lines where there will be text, and not only boxes
+  expect(await shape.locator("[aria-hidden=true]").count()).toBeGreaterThan(20);
+  const { y } = (await shape.boundingBox())!;
+  answer();
+  const balance = page.getByTestId("balance");
+  await expect(balance).toBeVisible();
+  await expect(shape).toHaveCount(0);
+  // The number is inside of the first box, which didn't move
+  const after = (await balance.boundingBox())!.y - y;
+  expect(after).toBeGreaterThan(20);
+  expect(after).toBeLessThan(60);
+});
