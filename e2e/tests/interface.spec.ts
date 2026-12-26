@@ -122,7 +122,7 @@ test("the home page has the same size while it loads", async ({
   const { y, height } = (await shape.boundingBox())!;
   answer();
   await expect(shape).toHaveCount(0);
-  const last = (await button(page, /^Convidar a equipe/).boundingBox())!;
+  const last = (await button(page, /Convidar a equipe/).boundingBox())!;
   // A text can take one more line than what was drawn
   expect(Math.abs(last.y + last.height - (y + height))).toBeLessThan(60);
 });
