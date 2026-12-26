@@ -4,7 +4,7 @@ test("a company makes its own form, with its own price", async ({
   page,
   office: _,
 }) => {
-  await page.goto("/settings");
+  await page.goto("/settings/forms");
   await button(page, "Novo tipo de serviço").click();
   await page.getByLabel(either("Nome do tipo de serviço", "Nome")).fill("Lavagem");
 
@@ -33,7 +33,7 @@ test("a company makes its own form, with its own price", async ({
   await page.getByLabel("Desconto", { exact: true }).fill("10");
   await expect(page.getByTestId("total")).toHaveText(/72,00/);
   await button(page, "Salvar").click();
-  await expect(page).toHaveURL(/settings$/);
+  await expect(page).toHaveURL(/settings\/forms$/);
   await expect(page.getByText("Lavagem", { exact: true })).toBeVisible();
 
   await page.goto("/services/new");

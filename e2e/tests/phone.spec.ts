@@ -125,7 +125,7 @@ test("the history says who did what, and brings it back", async ({
 });
 
 test("a deleted company can come back", async ({ page, office: _ }) => {
-  await page.goto("/settings");
+  await page.goto("/settings/company");
   const cnpj = (await page.getByText(/^CNPJ /).innerText()).slice(5);
   await button(page, "Excluir empresa").click();
   await page.getByLabel(/^(Escreva|Digite)/).fill(cnpj);
@@ -169,7 +169,7 @@ test("a link is sent with what the device has", async ({ page, office: _ }) => {
 });
 
 test("the colors of the company are circles", async ({ page, office: _ }) => {
-  await page.goto("/settings");
+  await page.goto("/settings/company");
   const all = page
     .getByRole("radiogroup", { name: "Cor da empresa" })
     .getByRole("radio");
@@ -204,8 +204,9 @@ test("what is said can also change how the company works", async ({
     .click();
   await expect(page).not.toHaveURL(/capture/);
 
-  await page.goto("/settings");
+  await page.goto("/settings/categories");
   await expect(page.getByText("Fardas")).toBeVisible();
+  await page.goto("/settings/forms");
   await expect(page.getByText("Lavagem", { exact: true })).toBeVisible();
   await page.goto("/services/new");
   await expect(
