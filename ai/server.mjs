@@ -100,7 +100,7 @@ function answer({ messages, tools }) {
     : said.includes("cadastra")
       ? SETUPS
       : page(asked.length > 1);
-  return { content: JSON.stringify({ records }) };
+  return { content: JSON.stringify({ heard: said.includes("devagar") ? said : "", records }) };
 }
 
 createServer(async (request, response) => {
@@ -114,7 +114,9 @@ createServer(async (request, response) => {
   for await (const part of request) text += part;
   const body = JSON.parse(text);
   // Time to see the app waiting
-  await new Promise((done) => setTimeout(done, 600));
+  const isSlow = textOf(body.messages.findLast(({ role }) => role === "user"))
+    .includes("devagar");
+  await new Promise((done) => setTimeout(done, isSlow ? 5000 : 600));
   send(200, {
     model: body.model,
     choices: [{ message: { role: "assistant", ...answer(body) } }],
