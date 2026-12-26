@@ -76,3 +76,58 @@ test("an email that has an account can't make another", async ({ page }) => {
     page.getByText("Já existe uma conta com este e-mail.", { exact: true })
   ).toBeVisible();
 });
+
+/** Here everyone can create an account, so another answer of the API is pretend. */
+async function registration(page: Page, who: string) {
+  await page.route("**/auth/methods", (route) =>
+    route.fulfill({
+      headers: {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Headers": "*",
+      },
+      json: { password: true, registration: who },
+    })
+  );
+  await page.goto("/login");
+}
+
+test("without new accounts, the page only has the login", async ({ page }) => {
+  await registration(page, "nobody");
+  await expect(
+    page.getByText("Novos cadastros não estão disponíveis no momento.")
+  ).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Criar conta" })).toHaveCount(0);
+});
+
+test("when it is full, the page says how to request an account", async ({
+  page,
+}) => {
+  await registration(page, "full");
+  await page.getByRole("switch", { name: "Criar conta" }).click();
+  await expect(page.getByText(/limite de contas foi atingido/)).toBeVisible();
+  await expect(page.getByText("Solicitar uma conta")).toBeVisible();
+});
+
+test("an email that isn't authorized is told so", async ({ page }) => {
+  await page.route("**/auth/register", (route) =>
+    route.request().method() === "POST"
+      ? route.fulfill({
+          status: 403,
+          headers: { "Access-Control-Allow-Origin": "*" },
+          json: { error: { code: "NOT_INVITED", message: "Not invited" } },
+        })
+      : route.fallback()
+  );
+  await registration(page, "list");
+  await page.getByRole("switch", { name: "Criar conta" }).click();
+  await expect(page.getByText(/restrito a e-mails autorizados/)).toBeVisible();
+  const person = newPerson();
+  await page.getByLabel("Nome completo").fill(person.name);
+  await page.getByLabel("E-mail").fill(person.email);
+  await page.getByLabel("Senha", { exact: true }).fill(person.password);
+  await button(page, "Criar conta").click();
+  await expect(
+    page.getByText("Este e-mail não está autorizado para cadastro.")
+  ).toBeVisible();
+  await expect(page.getByText("Solicitar uma conta")).toBeVisible();
+});
