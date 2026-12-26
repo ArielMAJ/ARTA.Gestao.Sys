@@ -17,12 +17,12 @@ test("a photo becomes records in a conversation, and they are saved there", asyn
 }) => {
   await openStar(page);
   const chooser = page.waitForEvent("filechooser");
-  await button(page, /^Lançar uma despesa/).click();
+  await button(page, /Lançar uma despesa/).click();
   await (await chooser).setFiles("notebook.png");
   await expect(page).toHaveURL(/chat=[0-9a-f-]{36}/);
   // Read as a notebook: the assistant alone would only look at the month
   await expect(page.getByText(three)).toBeVisible();
-  await button(page, /^Salvar \d conferidos/).click();
+  await button(page, /Salvar \d conferidos/).click();
   await expect(page.getByText("1 registro para revisão")).toBeVisible();
   await page.goto("/expenses");
   await expect(page.getByText(/Posto Exemplo/)).toBeVisible();

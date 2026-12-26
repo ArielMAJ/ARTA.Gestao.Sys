@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { button, expect, test } from "../fixtures.js";
+import { button, expect, test, star } from "../fixtures.js";
 
 const AREAS: [string, RegExp][] = [
   ["Dados da empresa", /\/settings\/company$/],
@@ -21,11 +21,13 @@ test("the menu is short, and the company has everything about it", async ({
 }) => {
   const current = page.getByRole("tab", { selected: true });
   if (!isMobile) {
+    // With the star, the assistant is the button over them
+    const hasStar = (await star(page).count()) > 0;
     await expect(page.getByRole("tab")).toHaveText([
       /Início$/,
       /Serviços$/,
       /Despesas$/,
-      /Assistente$/,
+      ...(hasStar ? [] : [/Assistente$/]),
       /Minha empresa$/,
     ]);
   }

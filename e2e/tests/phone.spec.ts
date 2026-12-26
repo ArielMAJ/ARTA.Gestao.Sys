@@ -147,7 +147,7 @@ test("someone only speaks, and the AI finds out what it is", async ({
   await button(
     page,
     hasStar
-      ? /^Lançar uma despesa/
+      ? /Lançar uma despesa/
       : isMobile
         ? "Galeria"
         : either("Fotografar", "Foto")
