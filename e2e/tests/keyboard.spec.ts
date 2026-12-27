@@ -30,6 +30,8 @@ test("the conversation goes in one movement to the place over the keyboard", asy
           area.dispatchEvent(new Event("resize"));
         }, ms);
       document.addEventListener("focusin", () => say(keyboard));
+      // The button of Chrome closes it, and the field is still chosen
+      Object.assign(window, { closeKeyboard: () => say(0) });
       document.addEventListener("focusout", () => say(0));
     },
     [KEYBOARD, MOVED_MS]
@@ -86,6 +88,16 @@ test("the conversation goes in one movement to the place over the keyboard", asy
     });
   expect(await shownOf()).toBe(0);
   await expect(page.getByRole("tab", { name: "Despesas" })).toHaveCount(0);
+
+  const closed = await watch(() =>
+    page.evaluate(() => (window as unknown as { closeKeyboard: () => void }).closeKeyboard())
+  );
+  expect(goes(closed, 1), closed.join(" ")).toBe(true);
+  await page.waitForTimeout(300);
+  expect(await shownOf()).toBe(1);
+  const third = await watch(() => box.tap());
+  expect(goes(third, -1), third.join(" ")).toBe(true);
+  expect(new Set(third).size).toBeGreaterThan(5);
 
   // A keyboard that isn't on the screen doesn't leave a hole
   await box.blur();
