@@ -26,7 +26,12 @@ test("what the AI used is seen in bars, and credits only go on when someone says
   await expect(page.getByText("Inicia no próximo uso")).toBeVisible();
   const extras = page.getByRole("switch", { name: "Créditos extras" });
   await expect(extras).toBeChecked();
+  // The switch moves at once, and leaving before it is saved would lose it
+  const saved = page.waitForResponse(
+    (one) => one.request().method() === "PUT" && one.url().endsWith("/spending")
+  );
   await extras.click();
+  expect((await saved).ok()).toBe(true);
   await expect(extras).not.toBeChecked();
   // No amount of anything, only how much was used
   await expect(page.getByText(/\d+ créditos/)).toHaveCount(0);
@@ -42,11 +47,13 @@ test("what the AI used is seen in bars, and credits only go on when someone says
   // The session ended, and not the week
   await page.goto("/capture");
   await button(page, "Novo envio").click();
-  await expect(page.getByText(/^Limite da sessão atingido/)).toBeInViewport({
-    ratio: 1,
-  });
+  const notice = page.getByText(/^Limite da sessão atingido/);
+  await expect(notice).toBeVisible();
+  // On a phone it is below what was read. It has to fit from side to side
+  await notice.scrollIntoViewIfNeeded();
+  await expect(notice).toBeInViewport({ ratio: 1 });
   await button(page, "Continuar com créditos extras").click();
-  await expect(page.getByText(/^Limite da sessão atingido/)).toBeHidden();
+  await expect(notice).toBeHidden();
 
   await page.goto("/usage");
   await expect(session).toHaveAttribute("aria-valuenow", "100");
