@@ -6,8 +6,19 @@ async function ask(page: Page, title: string, what: string, send: string) {
   await page.getByLabel(what).fill("o que foi combinado");
   await button(page, send).last().click();
 }
-const fillIn = (page: Page) =>
-  ask(page, "Preencher com IA", "Descrição do registro", "Preencher");
+async function fillIn(page: Page) {
+  await expect(button(page, "Salvar").last()).toBeVisible();
+  if (await button(page, "Preencher com IA").count()) {
+    return ask(page, "Preencher com IA", "Descrição do registro", "Preencher");
+  }
+  // In a conversation. A sheet is over the star, and has a button
+  const over = button(page, "Abrir o assistente");
+  await ((await over.count()) ? over : star(page)).click();
+  await expect(page.getByText("você revisa antes de salvar", { exact: false })).toBeVisible();
+  await page.getByLabel("Digite sua mensagem").fill("o que foi combinado");
+  await button(page, "Enviar").last().click();
+  await expect(page.getByText("Formulário preenchido.", { exact: false }).first()).toBeVisible();
+}
 
 test("the AI fills in a service, keeps what was written, and the person saves it", async ({
   page,
