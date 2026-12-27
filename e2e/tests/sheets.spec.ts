@@ -129,3 +129,79 @@ test("the app opens for who asked for less movement", async ({
   await button(page, "Fechar").last().click();
   await expect(sheet(page)).toHaveCount(0);
 });
+
+test.describe("with a finger", () => {
+  /** Stops before letting go, so that it isn't a flick */
+  async function finger(page: Page, y: number, by: number, x = 200) {
+    const phone = await page.context().newCDPSession(page);
+    const touch = (type: string, at?: number) =>
+      phone.send("Input.dispatchTouchEvent", {
+        type: type as "touchStart",
+        touchPoints: at === undefined ? [] : [{ x, y: at }],
+      });
+    await touch("touchStart", y);
+    for (let step = 1; step <= 12; step++) {
+      await touch("touchMove", y + (by * step) / 12);
+      await page.waitForTimeout(16);
+    }
+    await page.waitForTimeout(150);
+    await touch("touchEnd");
+    await page.waitForTimeout(600);
+  }
+
+  test("a sheet goes up to almost the whole page, and down by any part of it", async ({
+    page,
+    office: _,
+  }, { project }) => {
+    test.skip(project.name !== "phone");
+    await open(page);
+    test.skip(!(await page.locator("[data-anywhere]").count()), "This version is only dragged by its top");
+    const height = page.viewportSize()!.height;
+    const before = await top(page);
+    const low = (before + height) / 2;
+    // A little isn't enough
+    await finger(page, low, -40);
+    expect(await top(page)).toBeCloseTo(before, 0);
+    const up = await follow(page, () => finger(page, low, -(before - height * 0.06) * 0.7));
+    expect(new Set(up).size).toBeGreaterThan(8);
+    expect(up.every((now, at) => !at || now <= up[at - 1] + 1), up.join(" ")).toBe(true);
+    expect(await top(page)).toBeCloseTo(height * 0.06, -1);
+    await expect(button(page, "Fechar").last()).toBeInViewport();
+    // Back to its own size, and then out
+    await finger(page, 300, before * 0.7);
+    expect(await top(page)).toBeCloseTo(before, 0);
+    await finger(page, low, (height - before) * 0.6);
+    await expect(sheet(page)).toHaveCount(0);
+    // And it begins again with its own size
+    await open(page);
+    expect(await top(page)).toBeCloseTo(before, 0);
+  });
+
+  test("a list inside still scrolls, and moves the sheet only from its beginning", async ({
+    page,
+    office: _,
+  }, { project }) => {
+    test.skip(project.name !== "phone");
+    await page.setViewportSize({ width: 390, height: 340 });
+    await page.goto("/expenses");
+    await button(page, "Nova despesa").first().click();
+    await expect(sheet(page)).toBeVisible();
+    await page.waitForTimeout(500);
+    test.skip(!(await page.locator("[data-anywhere]").count()), "This version is only dragged by its top");
+    const before = await top(page);
+    const scrolled = () =>
+      sheet(page).evaluate((one) =>
+        Math.max(...[...one.querySelectorAll("*")].map(({ scrollTop }) => scrollTop))
+      );
+    await finger(page, 220, -120, 30);
+    expect(await scrolled()).toBeGreaterThan(40);
+    expect(await top(page)).toBeCloseTo(before, 0);
+    // Less than what was scrolled
+    await finger(page, 130, 30, 30);
+    expect(await top(page)).toBeCloseTo(before, 0);
+    await expect(sheet(page)).toHaveCount(1);
+    await sheet(page).evaluate((one) => one.querySelectorAll("*").forEach((at) => (at.scrollTop = 0)));
+    await finger(page, 120, 200, 30);
+    await expect(sheet(page)).toHaveCount(0);
+  });
+});
