@@ -41,7 +41,10 @@ test("what the AI used is seen in bars, and credits only go on when someone says
 
   // The session ended, and not the week
   await page.goto("/capture");
-  await expect(page.getByText(/^Limite da sessão atingido/)).toBeVisible();
+  await button(page, "Novo envio").click();
+  await expect(page.getByText(/^Limite da sessão atingido/)).toBeInViewport({
+    ratio: 1,
+  });
   await button(page, "Continuar com créditos extras").click();
   await expect(page.getByText(/^Limite da sessão atingido/)).toBeHidden();
 
