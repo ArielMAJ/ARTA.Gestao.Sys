@@ -203,9 +203,12 @@ test("what is said can also change how the company works", async ({
   await expect(page.getByText(/4 (para conferir|registros? para revisão)/)).toBeVisible();
   await expect(page.getByText(/Valor da saída R\$.210,00/)).toBeVisible();
   for (const left of [3, 2, 1]) {
+    // The one before may still be leaving, and it would take the press
+    await expect(button(page, "Salvar")).toHaveCount(left);
     await button(page, "Salvar").first().click();
     await expect(page.getByText(new RegExp(`${left} (para conferir|registros? para revisão)`))).toBeVisible();
   }
+  await expect(button(page, /^(Salvar|Confirmar)$/)).toHaveCount(1);
   await button(page, /^(Salvar|Confirmar)$/)
     .first()
     .click();
