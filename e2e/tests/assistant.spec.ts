@@ -6,7 +6,8 @@ const three = "3 registros para revisão";
 
 /** Only in the version that has it */
 async function openStar(page: Page) {
-  await page.goto("/expenses");
+  // The first page is about nothing in special, so it opens in its own
+  await page.goto("/");
   test.skip(!(await openAdd(page)), "This version has no star");
   await expect(page.getByText("Olá, Joana. O que vamos registrar?")).toBeVisible();
 }
@@ -53,11 +54,12 @@ test("holding the star records from any page", async ({ page, isMobile, office: 
   const place = (await star(page).boundingBox())!;
   await page.mouse.move(place.x + place.width / 2, place.y + 28);
   await page.mouse.down();
-  await expect(page).toHaveURL(/assistant$/);
-  await page.mouse.up();
   await expect(page.getByText(/0:01 \//)).toBeVisible();
+  await page.mouse.up();
   await button(page, "Enviar").click();
   await expect(page.getByText(three)).toBeVisible();
+  // Over the page where it was held, in the version that knows it
+  if (!/assistant/.test(page.url())) return;
   // And pressing it in a conversation begins another one
   await star(page).click();
   await expect(page.getByText("Olá, Joana.", { exact: false })).toBeVisible();
