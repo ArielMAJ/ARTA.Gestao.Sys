@@ -253,6 +253,23 @@ services:
       timeout: 3s
       retries: 20
 
+  # Only in the tests. ARTA.SSO makes at most 200 accounts of an app in an hour, and they
+  # make more, so what it counted is forgotten each minute
+  room-for-accounts:
+    <<: *safe
+    profiles: ["e2e"]
+    image: redis:8-alpine
+    command:
+      - sh
+      - -c
+      - |
+        while true; do
+          redis-cli -h redis -n 1 --scan --pattern 'login:limit:register:*' | xargs -r redis-cli -h redis -n 1 del
+          sleep 60
+        done
+    depends_on:
+      redis: { condition: service_healthy }
+
   # One server, with a database for each service. Online each one has its own
   db:
     image: postgres:16.3
