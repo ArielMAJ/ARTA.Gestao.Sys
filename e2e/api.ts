@@ -135,6 +135,16 @@ export async function turn(
   );
 }
 
+/** What only the admins of the platform do. */
+export async function asAdmin<T>(
+  method: string,
+  path: string,
+  body?: object
+): Promise<T> {
+  adminToken ??= logIn(ADMINS.api);
+  return ask<T>(method, `/admin/${path}`, body, await adminToken);
+}
+
 /** Someone whose emails the fake mail server refuses. */
 export const unreachablePerson = (): Account => {
   const person = newPerson();
