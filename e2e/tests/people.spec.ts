@@ -56,9 +56,9 @@ test("who is invited only sees their own services and the shared ones", async ({
   await theirs.goto("/services");
   await expect(theirs.getByText(either("Nenhum serviço neste mês", "Nenhum serviço encontrado"))).toBeVisible();
   await theirs.goto("/settings");
-  // Of the company, only the payers
+  // Of the company, only the payers and what they deleted
   await expect(theirs.getByRole("link", { name: "Pagadores", exact: true })).toBeVisible();
-  await expect(theirs.getByRole("link")).toHaveCount(1);
+  await expect(theirs.getByRole("link")).toHaveCount(2);
   for (const path of ["company", "forms", "forms/new", "categories", "vocabulary"]) {
     await theirs.goto(`/settings/${path}`);
     await expect(theirs).toHaveURL(/\/settings$/);

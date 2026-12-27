@@ -47,6 +47,8 @@ services:
       ARTA_FLAGS_API_KEY: ${FLAGS_API_KEY:-local-only-flags-key-change-it-on-servers}
       ARTA_CREDITS_URL: http://credits:3000
       ARTA_CREDITS_API_KEY: ${CREDITS_API_KEY:-local-only-credits-key-change-it-on-servers}
+      ARTA_BILLING_URL: http://billing:3000
+      ARTA_BILLING_API_KEY: ${BILLING_API_KEY:-local-only-billing-key-change-it-on-servers}
       OWNER_CONTACT: ${OWNER_CONTACT:-}
       OWNER_EMAIL: ${OWNER_EMAIL:-owner@example.com}
       SUPPORT_URL: ${SUPPORT_URL:-}
@@ -72,6 +74,7 @@ services:
       sso: { condition: service_healthy }
       flags: { condition: service_healthy }
       credits: { condition: service_healthy }
+      billing: { condition: service_healthy }
       notifications: { condition: service_healthy }
       ai: { condition: service_healthy }
 
@@ -104,6 +107,8 @@ services:
       ARTA_FLAGS_ADMIN_KEY: ${FLAGS_ADMIN_KEY:-local-only-backoffice-flags-key-change-it-on-servers}
       ARTA_CREDITS_URL: http://credits:3000
       ARTA_CREDITS_ADMIN_KEY: ${CREDITS_ADMIN_KEY:-local-only-backoffice-credits-key-change-it-on-servers}
+      ARTA_BILLING_URL: http://billing:3000
+      ARTA_BILLING_ADMIN_KEY: ${BILLING_ADMIN_KEY:-local-only-backoffice-billing-key-change-it-on-servers}
       LIMITS_MULTIPLIER: ${LIMITS_MULTIPLIER:-1}
     ports:
       - "127.0.0.1:${BACKOFFICE_API_PORT:-5002}:3000"
@@ -111,6 +116,7 @@ services:
       redis: { condition: service_healthy }
       flags: { condition: service_healthy }
       credits: { condition: service_healthy }
+      billing: { condition: service_healthy }
       account: { condition: service_healthy }
 
   # Pretends to be the ARTA account for the backoffice: choose who to be, without a password
@@ -183,13 +189,61 @@ services:
     environment:
       <<: *postgres
       POSTGRES_DATABASE: credits
-      ADMIN_KEYS_SHA256: ${CREDITS_ADMIN_KEY_SHA256:-b198c2fa5ebc9f53ae43cd6142bd4f256ee6e9263df5f01790cd0671213c9297}
+      # Of the backoffice, and of the plans, which give credits
+      ADMIN_KEYS_SHA256: ${CREDITS_ADMIN_KEY_SHA256:-b198c2fa5ebc9f53ae43cd6142bd4f256ee6e9263df5f01790cd0671213c9297},${BILLING_CREDITS_KEY_SHA256:-730492803cabbe12e8bc64c224862dd6782763983042c480fe945b37aa46c7cb}
       PROJECTS: >-
         [{"id": "gestao", "keys_sha256":
         ["${CREDITS_API_KEY_SHA256:-0044a5b13a9043be149604e2af282d827496899ff66dd61fa823be5246297978}"],
         "rules": {"starting_credits": 30, "prices": {"photo": 2, "audio": 1, "audio_long": 2, "text": 1, "question": 1}}}]
     depends_on:
       db: { condition: service_healthy }
+
+  # The plans of the companies and their payments, which the backoffice changes. Nothing is
+  # for sale in a new system
+  billing:
+    <<: *safe
+    build: ./billing
+    environment:
+      <<: *postgres
+      POSTGRES_DATABASE: billing
+      HASH_KEY: ${BILLING_HASH_KEY:-local-only-hash-key-change-it-on-servers}
+      ADMIN_KEYS_SHA256: ${BILLING_ADMIN_KEY_SHA256:-e46eb4c3f8abd2a7d36d0d6b3d14ecbfd4ea8f2c96c363cd2bdc7823592007c1}
+      PROJECTS: gestao:${BILLING_API_KEY_SHA256:-9516166c4f3cba75c7051374b0e97a6190aca4e0f7653a1cc0b58f8c55c9ea7c}
+      ARTA_CREDITS_URL: http://credits:3000
+      ARTA_CREDITS_ADMIN_KEY: ${BILLING_CREDITS_KEY:-local-only-billing-credits-key-change-it-on-servers}
+      # By default a pretend Stripe, where no money moves
+      STRIPE_API_URL: ${STRIPE_API_URL:-http://pay:3000}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-local-only-stripe-key}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-local-only-webhook-secret}
+      LIMITS_MULTIPLIER: ${LIMITS_MULTIPLIER:-1}
+    ports:
+      # Only for the tests to say what is for sale
+      - "127.0.0.1:${BILLING_PORT:-5005}:3000"
+    depends_on:
+      db: { condition: service_healthy }
+      credits: { condition: service_healthy }
+
+  # Pretends to be Stripe: its API, the page where people pay and its webhooks
+  pay:
+    <<: *safe
+    image: node:22-slim
+    user: node
+    command: ["node", "/pay/server.mjs"]
+    environment:
+      PUBLIC_URL: ${PAY_URL:-http://localhost:${PAY_PORT:-5004}}
+      WEBHOOK_URL: http://billing:3000/webhooks/stripe
+      SECRET_KEY: local-only-stripe-key
+      WEBHOOK_SECRET: local-only-webhook-secret
+    volumes:
+      - ./pay:/pay:ro
+    ports:
+      - "127.0.0.1:${PAY_PORT:-5004}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      start_period: 20s
+      start_interval: 1s
 
   # Sends the emails. By default they stay in the mailbox below
   notifications:

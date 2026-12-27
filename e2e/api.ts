@@ -112,28 +112,8 @@ export async function newCompany(
   return { id, token, forms };
 }
 
+/** One login for all the files, which `global-setup` makes, as an account has only one */
 let adminToken: Promise<string> | undefined;
-
-/** With people, only for them, so that the tests of other files don't notice. */
-export async function turn(
-  feature: string,
-  isOn: boolean,
-  people?: string[]
-): Promise<void> {
-  adminToken ??= logIn(ADMINS.api);
-  await ask(
-    "PUT",
-    `/admin/features/${feature}`,
-    {
-      enabled: isOn,
-      rollout: people ? "users" : "everyone",
-      percentage: 0,
-      users: people ?? [],
-      excluded_users: [],
-    },
-    await adminToken
-  );
-}
 
 /** What only the admins of the platform do. */
 export async function asAdmin<T>(
@@ -141,8 +121,111 @@ export async function asAdmin<T>(
   path: string,
   body?: object
 ): Promise<T> {
-  adminToken ??= logIn(ADMINS.api);
+  adminToken ??= Promise.resolve(
+    process.env.ADMIN_TOKEN ?? logIn(ADMINS.api)
+  );
   return ask<T>(method, `/admin/${path}`, body, await adminToken);
+}
+
+/** With people, only for them, so that the tests of other files don't notice. */
+export async function turn(
+  feature: string,
+  isOn: boolean,
+  people?: string[]
+): Promise<void> {
+  await asAdmin("PUT", `features/${feature}`, {
+    enabled: isOn,
+    rollout: people ? "users" : "everyone",
+    percentage: 0,
+    users: people ?? [],
+    excluded_users: [],
+  });
+}
+
+interface Rules {
+  key: string;
+  users: string[];
+}
+
+/** One more person, without taking it from who the other tests gave it to. */
+export async function giveFeature(key: string, email: string): Promise<void> {
+  const users = async () =>
+    (await asAdmin<Rules[]>("GET", "features")).find((one) => one.key === key)
+      ?.users ?? [];
+  // Two at the same time could write over each other
+  for (let tries = 0; tries < 10; tries++) {
+    await turn(key, true, [...new Set([...(await users()), email])]);
+    await new Promise((done) => setTimeout(done, 200 + Math.random() * 300));
+    if ((await users()).includes(email)) return;
+  }
+  throw new Error(`${email} doesn't have ${key}`);
+}
+
+const BILLING_URL = process.env.BILLING_URL ?? "http://localhost:5005";
+const BILLING_KEY = "local-only-backoffice-billing-key-change-it-on-servers";
+const LIMITS = [
+  "people",
+  "forms",
+  "payers",
+  "records",
+  "history_days",
+  "connections",
+  "support_days",
+];
+const plan = (
+  id: string,
+  name: string,
+  month: number,
+  week: number,
+  referral_percent: number,
+  limits: number[]
+) => ({
+  id,
+  name,
+  prices: month ? { 1: month, 6: month * 5 } : {},
+  week,
+  session: 1,
+  limits: Object.fromEntries(LIMITS.map((key, at) => [key, limits[at]])),
+  referral_percent,
+  is_highlighted: id === "team",
+});
+
+/** What a new system has for sale. The same for every test, so one of them is enough. */
+export async function sell(): Promise<void> {
+  const offer = async (body?: object) => {
+    const answer = await fetch(`${BILLING_URL}/offer`, {
+      method: body ? "PUT" : "GET",
+      headers: {
+        "API-KEY": BILLING_KEY,
+        "X-PROJECT": "gestao",
+        "Content-Type": "application/json",
+      },
+      body: body && JSON.stringify(body),
+    });
+    // Another test did it meanwhile
+    if (answer.status === 409) return offer();
+    if (!answer.ok) throw new Error(`The offer: ${await answer.text()}`);
+    return (await answer.json()) as { mode: string; number: number };
+  };
+  const { mode, number } = await offer();
+  if (mode === "on") return;
+  await offer({
+    mode: "on",
+    number,
+    changed_by: "tests",
+    plans: [
+      plan("free", "Grátis", 0, 0.15, 0, [1, 1, 1, 30, 3, 0, 0]),
+      plan("essential", "Essencial", 5900, 1, 3, [1, 2, 3, 100, 7, 0, 5]),
+      plan("team", "Equipe", 14900, 4, 5, [3, 5, 15, 500, 15, 1, 3]),
+      plan("company", "Empresa", 34900, 10, 10, [10, 15, 60, 2000, 30, 3, 2]),
+    ],
+    packs: [
+      { id: "small", price: 2000, credits: 2000 },
+      { id: "medium", price: 5000, credits: 5500 },
+    ],
+    week_credits: 1500,
+    referral_credits: 750,
+  });
 }
 
 /** Someone whose emails the fake mail server refuses. */

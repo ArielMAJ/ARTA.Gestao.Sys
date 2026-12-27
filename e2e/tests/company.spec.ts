@@ -10,6 +10,7 @@ const AREAS: [string, RegExp][] = [
   ["Glossário da IA", /\/settings\/vocabulary$/],
   ["Histórico", /\/history$/],
   ["Consumo da IA", /\/usage$/],
+  ["Itens excluídos", /\/deleted$/],
 ];
 const link = (page: Page, name: string) =>
   page.getByRole("link", { name, exact: true });
