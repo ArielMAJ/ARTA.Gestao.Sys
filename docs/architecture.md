@@ -33,6 +33,7 @@ flowchart TD
     api -->|"what does its plan allow?"| billing["ARTA.Billing"]
     billing -->|"the use of the AI of each plan"| credits
     billing --> stripe["Stripe"]
+    api -->|"help with this"| support["ARTA.Support"] --> jira["Jira"]
     api -->|"this was shared with you"| notifications["ARTA.Notifications"]
     sso -->|"confirm your email"| notifications
     platform(["Who takes care of every app"]) --> backoffice["ARTA.Backoffice<br/><i>site and API</i>"]
@@ -42,7 +43,7 @@ flowchart TD
     api --> gateway["Vercel AI Gateway, or Google"] --> gemini["Gemini"]
 ```
 
-The five ARTA services serve other projects too. Each project has its own key in them, and only its own logins, flags and credits.
+The six ARTA services serve other projects too. Each project has its own key in them, and only its own logins, flags and credits.
 
 ## 3. Who decides what
 
@@ -54,6 +55,7 @@ The five ARTA services serve other projects too. Each project has its own key in
 | ARTA.Flags | What is on, changed in the app by who takes care of the platform |
 | ARTA.Credits | How much of the AI each company can use, with rules changed in the same place |
 | ARTA.Billing | Which plan each company has, and what was paid. What each limit counts is only known by ARTA.Gestao.API |
+| ARTA.Support | What happened to each ticket, as the team moves it in Jira |
 
 ## 4. Emails turned off
 

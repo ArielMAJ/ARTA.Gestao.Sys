@@ -33,6 +33,7 @@ How everything fits together: [docs/architecture.md](docs/architecture.md).
 | `flags` | [ARTA.Flags](https://github.com/ArielMAJ/ARTA.Flags) | What is on, and for whom |
 | `credits` | [ARTA.Credits](https://github.com/ArielMAJ/ARTA.Credits) | What each company can spend with the AI |
 | `billing` | [ARTA.Billing](https://github.com/ArielMAJ/ARTA.Billing) | The plans, and their payments |
+| `support` | [ARTA.Support](https://github.com/ArielMAJ/ARTA.Support) | The tickets of who asks for help, which go to Jira |
 | `backoffice-web` | [ARTA.Backoffice.WEB](https://github.com/ArielMAJ/ARTA.Backoffice.WEB) | Where every app is taken care of |
 | `backoffice-api` | [ARTA.Backoffice.API](https://github.com/ArielMAJ/ARTA.Backoffice.API) | Its server |
 

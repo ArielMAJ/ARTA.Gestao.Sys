@@ -110,6 +110,13 @@ function assist(messages) {
     if (answers.length) return ready;
     return call("invite_person", { email: "ana@example.com", role: "staff" });
   }
+  if (said.includes("não salva")) {
+    if (answers.length) return { content: "Confira o chamado antes de enviar." };
+    return call("open_ticket", {
+      title: "Serviço com fotos não é salvo",
+      description: "Ao salvar um guincho com duas fotos, a página fica carregando.",
+    });
+  }
   if (said.includes("encontre")) {
     if (answers.length > 1) return { content: "Encontrei 1 serviço." };
     if (!answers.length) return call("search_services", { search: "gol" });
