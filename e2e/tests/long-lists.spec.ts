@@ -139,6 +139,8 @@ test("who opens something of a long list comes back to the same place", async ({
 
   // Coming by the menu is another visit
   await page.getByRole("tab", { name: "Início" }).click();
+  // On a phone, it is still there while the other one comes in
+  await expect(page.getByPlaceholder("Pesquisar serviços")).toHaveCount(0);
   await page.getByRole("tab", { name: "Serviços" }).click();
   await expect(page.getByPlaceholder("Pesquisar serviços")).toHaveValue("");
 });

@@ -71,6 +71,11 @@ test("speaking and sending have the same place, which doesn't move", async ({
 }) => {
   await openStar(page);
   const place = (name: string) => button(page, name).last().boundingBox();
+  // The page may still be coming in from the side
+  await expect
+    .poll(async () => (await place("Gravar áudio"))!.x + (await place("Gravar áudio"))!.width)
+    .toBeLessThan(page.viewportSize()!.width);
+  await page.waitForTimeout(500);
   const before = await place("Gravar áudio");
   await page.getByLabel(box).fill("oi");
   await expect(button(page, "Enviar")).toBeVisible();

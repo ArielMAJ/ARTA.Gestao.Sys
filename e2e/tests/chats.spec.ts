@@ -24,7 +24,12 @@ test("a conversation is written while someone looks, and is there later", async 
   await expect(page.getByText("o que encontrei.")).toBeVisible();
   await page.goto("/assistant");
   await expect(page.getByText("o que encontrei.")).toBeHidden();
-  await page.getByRole("link", { name: /a receita/ }).first().click();
+  // On a phone, the list is behind a button
+  const list = button(page, "Conversas");
+  const old = page.getByRole("link", { name: /a receita/ });
+  await expect(list.or(old).first()).toBeVisible();
+  if (await list.isVisible()) await list.click();
+  await old.last().click();
   await expect(page).toHaveURL(address);
   await expect(page.getByText("o que encontrei.")).toBeVisible();
 });
