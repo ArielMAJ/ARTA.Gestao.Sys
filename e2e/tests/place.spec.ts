@@ -12,6 +12,14 @@ async function openHere(page: Page) {
   test.skip(!(await here.count()), "This version doesn't know the page");
 }
 
+/** On a phone they are behind a button */
+async function openChats(page: Page) {
+  await page.goto("/assistant");
+  await expect(page.getByLabel(box)).toBeVisible();
+  const show = button(page, "Conversas");
+  if (await show.isVisible()) await show.click();
+}
+
 test("in the settings, it says that it is for everyone, and changes what was asked", async ({
   page,
   office: _,
@@ -29,14 +37,12 @@ test("in the settings, it says that it is for everyone, and changes what was ask
   await expect(page.getByText("Pronto para revisão.")).toBeVisible();
   await button(page, "Salvar").last().click();
   await expect(button(page, /Remover.*Fardas|Fardas/).first()).toBeAttached();
-  await button(page, "Fechar").last().click();
+  // The last one is of the notice that it was saved
+  await button(page, "Fechar").first().click();
   await expect(page.getByLabel(box)).toBeHidden();
 
   // It is kept with where it began, and goes back there
-  await page.goto("/assistant");
-  if (await button(page, "Conversas").isVisible()) {
-    await button(page, "Conversas").click();
-  }
+  await openChats(page);
   await page
     .getByRole("link", { name: /Configuração · Categorias de despesa/ })
     .first()
@@ -67,9 +73,6 @@ test("nothing is kept of what was only opened", async ({ page, office: _ }) => {
   await page.goto("/expenses");
   await openHere(page);
   await button(page, "Fechar").last().click();
-  await page.goto("/assistant");
-  if (await button(page, "Conversas").isVisible()) {
-    await button(page, "Conversas").click();
-  }
+  await openChats(page);
   await expect(page.getByText("Suas conversas aparecem aqui.")).toBeVisible();
 });

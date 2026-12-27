@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { button, expect, test } from "../fixtures.js";
+import { button, expect, test, star } from "../fixtures.js";
 
 const TEXT = "Texto ou mensagem (opcional)";
 
@@ -88,11 +88,19 @@ test("what is open is adjusted with words", async ({ page, office: _ }) => {
   await button(page, "Editar").click();
   // In a previous version it was also outside of the editor
   await expect(page.getByLabel("Observações")).toBeVisible();
-  await button(page, "Ajustar com IA").click();
-  await page.getByLabel("Alteração solicitada").fill("marca como pago");
-  await button(page, "Preparar alteração").click();
+  if (await button(page, "Ajustar com IA").count()) {
+    await button(page, "Ajustar com IA").click();
+    await page.getByLabel("Alteração solicitada").fill("marca como pago");
+    await button(page, "Preparar alteração").click();
+  } else {
+    // In a conversation about it
+    await star(page).click();
+    await page.getByLabel("Digite sua mensagem").fill("marca como pago");
+    await button(page, "Enviar").click();
+  }
   await expect(page.getByText(/A lançar → Pago/)).toBeVisible();
   await button(page, "Salvar").last().click();
-  await expect(page.getByText(/A lançar → Pago/)).toBeHidden();
+  // In a conversation the change stays, as saved
+  await expect(button(page, "Descartar")).toBeHidden();
   await expect(page.getByText("Pago", { exact: true }).first()).toBeVisible();
 });
