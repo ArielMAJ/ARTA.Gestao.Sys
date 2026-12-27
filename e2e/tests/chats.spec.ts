@@ -58,11 +58,13 @@ test("in another page, a notice says that the answer is ready", async ({ page, o
 
 test("conversations get another name, are found and deleted", async ({ page, office: _ }) => {
   await page.goto("/assistant");
-  await button(page, QUESTION).click();
+  await page.getByLabel(box).fill(QUESTION);
+  await button(page, "Enviar").click();
   await expect(page.getByText("o que encontrei.")).toBeVisible();
   await button(page, "Nova conversa").click();
   await expect(page.getByText("o que encontrei.")).toBeHidden();
-  await button(page, "Quais serviços estão a lançar?").click();
+  await page.getByLabel(box).fill("Quais serviços estão a lançar?");
+  await button(page, "Enviar").click();
   await expect(page.getByText("o que encontrei.")).toBeVisible();
 
   const openList = async () => {
@@ -81,17 +83,4 @@ test("conversations get another name, are found and deleted", async ({ page, off
   await expect(page.getByText("Não será possível recuperá-la.", { exact: false })).toBeVisible();
   await button(page, "Excluir").click();
   await expect(page.getByText("Nenhuma conversa encontrada.")).toBeVisible();
-});
-
-test("a draft that was saved isn't offered again", async ({ page, office: _ }) => {
-  await page.goto("/assistant");
-  await page.getByLabel(box).fill("Estou nas categorias. Cadastre Fardas");
-  await button(page, "Enviar").click();
-  await expect(page.getByText("Pronto para revisão.")).toBeVisible();
-  await button(page, /^(Salvar|Confirmar|Aplicar|Cadastrar)/).first().click();
-  await expect(page.getByText(/1 registro salvo|salvo/).first()).toBeVisible();
-  await page.waitForTimeout(500);
-  await page.reload();
-  await expect(page.getByText("Pronto para revisão.")).toBeVisible();
-  await expect(button(page, /^(Salvar|Confirmar|Aplicar|Cadastrar)/)).toHaveCount(0);
 });

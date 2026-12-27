@@ -26,7 +26,8 @@ test("the assistant looks at the data of the company", async ({
   office: _,
 }) => {
   await page.goto("/assistant");
-  await button(page, either("Quanto entrou este mês?", "Qual é a receita deste mês?")).click();
+  // In the version before the star it is only the question
+  await page.getByRole("button", { name: "Qual é a receita deste mês?" }).click();
   await expect(page.getByText("Aqui está o que encontrei.")).toBeVisible();
   await expect(page.getByText(/(Consultou|Fontes): resumo do mês/)).toBeVisible();
 });
