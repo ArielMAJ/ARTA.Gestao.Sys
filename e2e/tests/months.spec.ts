@@ -170,3 +170,31 @@ test("the chart fits in a small phone, also with millions", async ({
   expect(outside).toEqual([]);
   expect(await page.evaluate(() => document.body.scrollWidth)).toBe(320);
 });
+
+test.describe("on a computer", () => {
+  test.use({ viewport: { width: 1440, height: 830 } });
+
+  test("the chart stays where it is in every month, and the page fits", async ({
+    page,
+    owner,
+  }) => {
+    await openWithTwo(page, owner);
+    const columns = page.getByTestId("home-columns");
+    const place = async () => (await columns.boundingBox())!;
+    const first = await place();
+    // Down to the end of the window, with only the space around the page
+    expect(first.y + first.height).toBeGreaterThan(790);
+    expect(first.y + first.height).toBeLessThanOrEqual(830);
+    const chart = (await details(page).boundingBox())!;
+    await column(page, -1).click();
+    await expect(page.getByText("Nenhuma receita neste mês.")).toBeVisible();
+    await expect(page.getByText("Nenhuma despesa neste mês.")).toBeVisible();
+    expect(await place()).toEqual(first);
+    expect(await details(page).boundingBox()).toEqual(chart);
+    // The month after one with something says how that one was
+    await button(page, "Seis meses anteriores").click();
+    await column(page, -6).click();
+    await expect(page.getByText(/^Mês anterior \(/)).toBeVisible();
+    expect(await place()).toEqual(first);
+  });
+});
