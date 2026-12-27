@@ -20,8 +20,10 @@ e2e: ## Use the app in a browser, as a person would. It needs a new system, from
 .PHONY: up-e2e
 up-e2e: repositories ## Start a new system for the browser tests. It deletes what the last one had.
 	$(COMPOSE) down --volumes
-	ADMIN_USER_IDS=1,2,3 LIMITS_MULTIPLIER=100 EMAILS_PER_HOUR=2000 EMAILS_PER_DAY=2000 \
+	ADMIN_USER_IDS=1,2,3 LIMITS_MULTIPLIER=40 EMAILS_PER_HOUR=2000 EMAILS_PER_DAY=2000 \
 		MAILBOX_ALLOWS='@example\.com$$' EMAIL_WAIT_SECONDS=0 $(COMPOSE) up --build --wait
+	@# Each test makes its account, and the logins of one app take 200 new ones an hour. The count begins below zero
+	$(COMPOSE) exec -T redis sh -c 'redis-cli -n 1 SET "login:limit:register:$$(printf gestao | sha256sum | cut -d" " -f1)" -2000 EX 86400'
 
 .PHONY: logs
 logs: ## Follow the logs of all services.
