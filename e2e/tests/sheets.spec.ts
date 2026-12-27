@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { button, expect, test } from "../fixtures.js";
+import { button, expect, openAdd, test } from "../fixtures.js";
 
 const sheet = (page: Page) => page.getByTestId("sheet");
 const top = async (page: Page) => (await sheet(page).boundingBox())!.y;
@@ -38,9 +38,11 @@ async function drag(page: Page, share: number, isQuick = false) {
   await page.mouse.up();
 }
 
-/** The menu of the button in the middle of the bar */
+/** The companies of the person, over the first page */
+const companies = (page: Page) => button(page, /Trocar de empresa$/);
+
 async function open(page: Page) {
-  await button(page, "Novo registro").click();
+  await companies(page).click();
   await expect(sheet(page)).toBeVisible();
   await page.waitForTimeout(500);
 }
@@ -52,7 +54,7 @@ test.describe("on a phone", () => {
     page,
     office: _,
   }) => {
-    const up = await follow(page, () => button(page, "Novo registro").click());
+    const up = await follow(page, () => companies(page).click());
     // Many steps between one and the other, and always up
     expect(new Set(up).size).toBeGreaterThan(5);
     expect(up).toEqual([...up].sort((a, b) => b - a));
@@ -79,8 +81,8 @@ test.describe("on a phone", () => {
     page,
     office: _,
   }) => {
-    await open(page);
-    await button(page, "Nova despesa").click();
+    await page.goto("/expenses");
+    await button(page, "Nova despesa").first().click();
     await expect(sheet(page)).toHaveCount(1);
     await button(page, /calendário/i).click();
     await expect(sheet(page)).toHaveCount(2);
@@ -94,7 +96,7 @@ test("what is written while a menu still leaves isn't lost", async ({
   page,
   office: _,
 }) => {
-  await button(page, "Novo registro").click();
+  test.skip(await openAdd(page), "The star opens a page, and not a menu");
   await button(page, "Nova despesa").click();
   const amount = page.getByLabel("Valor", { exact: true });
   // Until after the menu is gone
@@ -107,13 +109,13 @@ test("the focus goes back to what opened a sheet", async ({
   page,
   office: _,
 }) => {
-  await button(page, "Novo registro").focus();
+  await companies(page).focus();
   await page.keyboard.press("Enter");
   await expect(sheet(page)).toBeVisible();
   await page.waitForTimeout(500);
   await page.keyboard.press("Escape");
   await expect(sheet(page)).toHaveCount(0);
-  await expect(button(page, "Novo registro")).toBeFocused();
+  await expect(companies(page)).toBeFocused();
 });
 
 test("the app opens for who asked for less movement", async ({
@@ -122,7 +124,7 @@ test("the app opens for who asked for less movement", async ({
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.reload();
-  await button(page, "Novo registro").click();
+  await companies(page).click();
   await expect(sheet(page)).toBeVisible();
   await button(page, "Fechar").last().click();
   await expect(sheet(page)).toHaveCount(0);

@@ -1,4 +1,4 @@
-import { button, choose, either, expect, test } from "../fixtures.js";
+import { button, choose, either, expect, openAdd, test } from "../fixtures.js";
 
 test("an expense is two presses away, and can be undone", async ({
   page,
@@ -6,8 +6,8 @@ test("an expense is two presses away, and can be undone", async ({
 }) => {
   // From any page, without going to another one
   await page.goto("/services");
-  await button(page, either("Anotar", "Novo registro")).click();
-  await button(page, "Nova despesa").click();
+  await openAdd(page);
+  await button(page, "Nova despesa").last().click();
   const save = button(page, "Salvar");
   await expect(save).toBeInViewport({ ratio: 1 });
   // The numbers come in from the right
@@ -20,7 +20,7 @@ test("an expense is two presses away, and can be undone", async ({
   await choose(page, "Categoria", "Combustível");
   await save.click();
   await expect(page.getByText("Despesa salva")).toBeVisible();
-  await expect(page).toHaveURL(/services$/);
+  await expect(page).toHaveURL(/(services|assistant)$/);
 
   await page.goto("/expenses");
   await page.getByText("Combustível").first().click();
@@ -142,9 +142,18 @@ test("someone only speaks, and the AI finds out what it is", async ({
 }) => {
   // The computer has no camera button, and here the photo is enough
   await page.goto("/");
-  await button(page, either("Anotar", "Novo registro")).click();
+  const hasStar = await openAdd(page);
   const chooser = page.waitForEvent("filechooser");
-  await button(page, isMobile ? "Galeria" : either("Fotografar", "Foto")).last().click();
+  await button(
+    page,
+    hasStar
+      ? /Lançar uma despesa/
+      : isMobile
+        ? "Galeria"
+        : either("Fotografar", "Foto")
+  )
+    .last()
+    .click();
   await (await chooser).setFiles("notebook.png");
   // Nothing else to press
   await expect(page.getByText(/3 (para conferir|registros? para revisão)/)).toBeVisible();

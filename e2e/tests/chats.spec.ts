@@ -58,11 +58,13 @@ test("in another page, a notice says that the answer is ready", async ({ page, o
 
 test("conversations get another name, are found and deleted", async ({ page, office: _ }) => {
   await page.goto("/assistant");
-  await button(page, QUESTION).click();
+  await page.getByLabel(box).fill(QUESTION);
+  await button(page, "Enviar").click();
   await expect(page.getByText("o que encontrei.")).toBeVisible();
   await button(page, "Nova conversa").click();
   await expect(page.getByText("o que encontrei.")).toBeHidden();
-  await button(page, "Quais serviços estão a lançar?").click();
+  await page.getByLabel(box).fill("Quais serviços estão a lançar?");
+  await button(page, "Enviar").click();
   await expect(page.getByText("o que encontrei.")).toBeVisible();
 
   const openList = async () => {
