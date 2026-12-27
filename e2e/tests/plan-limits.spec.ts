@@ -1,4 +1,4 @@
-import { asAdmin, turn } from "../api.js";
+import { asAdmin, giveFeature } from "../api.js";
 import { button, expect, test } from "../fixtures.js";
 
 interface Rules {
@@ -17,7 +17,7 @@ test("what the AI used is seen in bars, and credits only go on when someone says
     allowance: 10,
     session_allowance: 2,
   });
-  await turn("plans", true, [owner.email]);
+  await giveFeature("plans", owner.email);
 
   await page.goto("/usage");
   const session = page.getByRole("meter", { name: "Sua sessão atual" });

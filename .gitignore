@@ -5,6 +5,7 @@
 /notifications
 /flags
 /credits
+/billing
 /backoffice-api
 /backoffice-web
 node_modules/

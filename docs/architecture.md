@@ -30,15 +30,19 @@ flowchart TD
     api -->|"whose login is this?"| sso["ARTA.SSO"]
     api -->|"what is on?"| flags["ARTA.Flags"]
     api -->|"can this company use the AI?"| credits["ARTA.Credits"]
+    api -->|"what does its plan allow?"| billing["ARTA.Billing"]
+    billing -->|"the use of the AI of each plan"| credits
+    billing --> stripe["Stripe"]
     api -->|"this was shared with you"| notifications["ARTA.Notifications"]
     sso -->|"confirm your email"| notifications
     platform(["Who takes care of every app"]) --> backoffice["ARTA.Backoffice<br/><i>site and API</i>"]
     backoffice -->|"changes, with an admin key"| flags
     backoffice --> credits
+    backoffice --> billing
     api --> gateway["Vercel AI Gateway, or Google"] --> gemini["Gemini"]
 ```
 
-The four ARTA services serve other projects too. Each project has its own key in them, and only its own logins, flags and credits.
+The five ARTA services serve other projects too. Each project has its own key in them, and only its own logins, flags and credits.
 
 ## 3. Who decides what
 
@@ -49,6 +53,7 @@ The four ARTA services serve other projects too. Each project has its own key in
 | PostgreSQL | That a request for one company never reads another one |
 | ARTA.Flags | What is on, changed in the app by who takes care of the platform |
 | ARTA.Credits | How much of the AI each company can use, with rules changed in the same place |
+| ARTA.Billing | Which plan each company has, and what was paid. What each limit counts is only known by ARTA.Gestao.API |
 
 ## 4. Emails turned off
 
@@ -67,6 +72,6 @@ flowchart LR
 
 ## 5. Only on your computer
 
-One Postgres has the four databases, a [Mailpit](https://mailpit.axllent.org) keeps the emails, and `ai/server.mjs`
-pretends to be the AI Gateway. `account/server.mjs` pretends to be the site of the ARTA account, where people log in to
+One Postgres has a database for each service, a [Mailpit](https://mailpit.axllent.org) keeps the emails, and `ai/server.mjs`
+pretends to be the AI Gateway, and `pay/server.mjs` to be Stripe, with its webhooks. `account/server.mjs` pretends to be the site of the ARTA account, where people log in to
 the backoffice. The real one is tested in ARTA.SSO. Online, each service has its own database, and all of them are in São Paulo.

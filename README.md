@@ -17,6 +17,9 @@ on emails, reading photos, the assistant and the connections, which begin off.
 | http://localhost:5174 | The backoffice. Choose "Ada Admin" to enter, without a password |
 | http://localhost:8025 | The emails, which aren't really sent |
 
+The plans are off in a new system. To see them, turn the feature `plans` on in the backoffice, and register plans in
+"Plans". What is paid goes to a pretend Stripe, where one button pays and no money moves.
+
 How everything fits together: [docs/architecture.md](docs/architecture.md).
 
 ## The services
@@ -29,6 +32,7 @@ How everything fits together: [docs/architecture.md](docs/architecture.md).
 | `notifications` | [ARTA.Notifications](https://github.com/ArielMAJ/ARTA.Notifications) | Emails |
 | `flags` | [ARTA.Flags](https://github.com/ArielMAJ/ARTA.Flags) | What is on, and for whom |
 | `credits` | [ARTA.Credits](https://github.com/ArielMAJ/ARTA.Credits) | What each company can spend with the AI |
+| `billing` | [ARTA.Billing](https://github.com/ArielMAJ/ARTA.Billing) | The plans, and their payments |
 | `backoffice-web` | [ARTA.Backoffice.WEB](https://github.com/ArielMAJ/ARTA.Backoffice.WEB) | Where every app is taken care of |
 | `backoffice-api` | [ARTA.Backoffice.API](https://github.com/ArielMAJ/ARTA.Backoffice.API) | Its server |
 
@@ -48,9 +52,9 @@ make up-e2e   # a new system. It deletes the data of the last one
 make e2e          # or only one file: make e2e ONLY=backoffice
 ```
 
-They create accounts and companies, read the emails and open their links, change forms, connect an assistant by OAuth, create and delete a feature in the backoffice, and
-check the size of a phone and of a computer. Each service runs them too, with its change and the `dev` of the others.
+They create accounts and companies, read the emails and open their links, change forms, connect an assistant by OAuth, create and delete a feature in the backoffice, subscribe
+to a plan and pay for it in the pretend Stripe, and check the size of a phone and of a computer. Each service runs them too, with its change and the `dev` of the others.
 
 ## Never on a server
 
-`account/server.mjs` pretends to be the ARTA account for the backoffice, and lets anyone be an admin. The keys in `docker-compose.yaml` are public. All of this is only for your own computer.
+`account/server.mjs` pretends to be the ARTA account for the backoffice, and lets anyone be an admin. `pay/server.mjs` pretends to be Stripe, and says that everything was paid. The keys in `docker-compose.yaml` are public. All of this is only for your own computer.
