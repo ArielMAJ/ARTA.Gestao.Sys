@@ -4,8 +4,7 @@ test("an expense is two presses away, and can be undone", async ({
   page,
   office: _,
 }) => {
-  await page.goto("/");
-  await openAdd(page);
+  await page.goto("/expenses");
   await button(page, "Nova despesa").last().click();
   const save = button(page, "Salvar");
   await expect(save).toBeInViewport({ ratio: 1 });
@@ -19,7 +18,7 @@ test("an expense is two presses away, and can be undone", async ({
   await choose(page, "Categoria", "Combustível");
   await save.click();
   await expect(page.getByText("Despesa salva")).toBeVisible();
-  await expect(page).toHaveURL(/\/(assistant)?$/);
+  await expect(page).toHaveURL(/\/expenses$/);
 
   await page.goto("/expenses");
   await page.getByText("Combustível").first().click();
