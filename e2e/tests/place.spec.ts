@@ -45,7 +45,8 @@ test("in the settings, it says that it is for everyone, and changes what was ask
   await openChats(page);
   await page
     .getByRole("link", { name: /Configuração · Categorias de despesa/ })
-    .first()
+    // On a phone the page also has the recent ones, under the list
+    .last()
     .click();
   await expect(page).toHaveURL(/chat=/);
   await page.getByRole("link", { name: /Esta conversa começou em/ }).click();
