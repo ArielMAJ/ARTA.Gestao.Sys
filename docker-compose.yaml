@@ -157,7 +157,7 @@ services:
   # who takes care of everything. Nobody logs in with them: the page above pretends to
   sso-begin:
     <<: *safe
-    image: postgres:16.3
+    image: postgres:18.6
     user: postgres
     environment:
       PGHOST: db
@@ -399,7 +399,7 @@ services:
 
   # One server, with a database for each service. Online each one has its own
   db:
-    image: postgres:16.3
+    image: postgres:18.6
     restart: unless-stopped
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
