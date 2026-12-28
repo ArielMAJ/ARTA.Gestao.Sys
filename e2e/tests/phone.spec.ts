@@ -1,4 +1,4 @@
-import { button, choose, either, expect, openAdd, test } from "../fixtures.js";
+import { button, choose, either, expect, tell, test } from "../fixtures.js";
 
 test("an expense is two presses away, and can be undone", async ({
   page,
@@ -133,30 +133,6 @@ test("a deleted company can come back", async ({ page, office: _ }) => {
   await expect(page.getByText(either("O mês da empresa", "Resumo do mês"))).toBeVisible();
 });
 
-test("someone only speaks, and the AI finds out what it is", async ({
-  page,
-  isMobile,
-  office: _,
-}) => {
-  // The computer has no camera button, and here the photo is enough
-  await page.goto("/");
-  const hasStar = await openAdd(page);
-  const chooser = page.waitForEvent("filechooser");
-  await button(
-    page,
-    hasStar
-      ? /Lançar uma despesa/
-      : isMobile
-        ? "Galeria"
-        : either("Fotografar", "Foto")
-  )
-    .last()
-    .click();
-  await (await chooser).setFiles("notebook.png");
-  // Nothing else to press
-  await expect(page.getByText(/3 (para conferir|registros? para revisão)/)).toBeVisible();
-});
-
 test("a link is sent with what the device has", async ({ page, office: _ }) => {
   await page.addInitScript(() => {
     const sent: object[] = [];
@@ -195,24 +171,20 @@ test("what is said can also change how the company works", async ({
   page,
   office: _,
 }) => {
-  await page.goto("/capture");
-  await page
-    .getByPlaceholder(/^(Escreva|Texto)/)
-    .fill("cadastra a Seguradora Sul, saída 210");
-  await button(page, either("Ler e preencher", "Processar")).click();
-  await expect(page.getByText(/4 (para conferir|registros? para revisão)/)).toBeVisible();
+  await tell(page, "cadastra a Seguradora Sul, saída 210", 1);
+  await expect(page.getByText("4 registros para revisão")).toBeVisible();
   await expect(page.getByText(/Valor da saída R\$.210,00/)).toBeVisible();
   for (const left of [3, 2, 1]) {
     // The one before may still be leaving, and it would take the press
     await expect(button(page, "Salvar")).toHaveCount(left);
     await button(page, "Salvar").first().click();
-    await expect(page.getByText(new RegExp(`${left} (para conferir|registros? para revisão)`))).toBeVisible();
+    await expect(page.getByText(new RegExp(`^${left} registros? para revisão`))).toBeVisible();
   }
   await expect(button(page, /^(Salvar|Confirmar)$/)).toHaveCount(1);
   await button(page, /^(Salvar|Confirmar)$/)
     .first()
     .click();
-  await expect(page).not.toHaveURL(/capture/);
+  await expect(button(page, /^(Salvar|Confirmar)$/)).toHaveCount(0);
 
   await page.goto("/settings/categories");
   await expect(page.getByText("Fardas")).toBeVisible();

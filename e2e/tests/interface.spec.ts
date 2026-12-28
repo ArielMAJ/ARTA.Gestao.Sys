@@ -1,7 +1,7 @@
 import { button, either, expect, test } from "../fixtures.js";
 
 const PAGES = [
-  "/", "/services", "/services/new", "/expenses", "/capture", "/assistant",
+  "/", "/services", "/services/new", "/expenses", "/assistant",
   "/partners", "/partners/new", "/team", "/settings", "/settings/company",
   "/settings/forms", "/settings/forms/new", "/settings/categories",
   "/settings/vocabulary", "/connections", "/history", "/usage", "/account",

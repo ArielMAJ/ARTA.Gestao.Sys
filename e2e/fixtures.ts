@@ -26,6 +26,19 @@ export async function openAdd(page: Page): Promise<boolean> {
   return hasStar;
 }
 
+/** Begins a conversation, with words and photos */
+export async function tell(page: Page, text: string, photos = 0) {
+  await page.goto("/assistant");
+  if (photos) {
+    const chooser = page.waitForEvent("filechooser");
+    await button(page, "Selecionar fotos").click();
+    await (await chooser).setFiles(Array(photos).fill("notebook.png"));
+  }
+  if (text) await page.getByLabel("Digite sua mensagem").fill(text);
+  await button(page, "Enviar").click();
+  await expect(page).toHaveURL(/chat=/);
+}
+
 export async function enter(page: Page, { email, password }: Account) {
   await page.goto("/login");
   await page.getByLabel("E-mail").fill(email);

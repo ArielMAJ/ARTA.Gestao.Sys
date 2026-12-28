@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { button, expect, test } from "../fixtures.js";
 
 /** What only a card that waits for an answer has */
-const CHOICES = /^(Salvar|Confirmar|Descartar|Revisar|Ajustar com IA)$/;
+const CHOICES = /^(Salvar|Confirmar|Descartar|Revisar)$/;
 
 async function writeService(page: Page) {
   await page.goto("/services/new");
