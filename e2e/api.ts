@@ -12,11 +12,16 @@ const PASSWORD = "Only-for-tests-1!";
 
 /**
  * Each account has one login, so what runs at the same time needs different ones. They
- * are the accounts 1 and 2 of a new system, which `make up-e2e` makes admins.
+ * are the first accounts of a new system, which `make up-e2e` makes admins.
  */
 export const ADMINS = {
   page: { name: "Ada Admin", email: "e2e-page@example.com", password: PASSWORD },
   api: { name: "Ana Admin", email: "e2e-api@example.com", password: PASSWORD },
+  credits: {
+    name: "Alda Admin",
+    email: "e2e-credits@example.com",
+    password: PASSWORD,
+  },
 };
 
 const random = () => Math.random().toString(36).slice(2, 10);
@@ -27,19 +32,8 @@ export const newPerson = (name = "Maria Teste"): Account => ({
   password: PASSWORD,
 });
 
-/** A valid CNPJ that nobody else in the tests has. */
-export function newCnpj(): string {
-  const digit = (text: string) => {
-    const rest =
-      [...text]
-        .reverse()
-        .reduce((sum, char, at) => sum + Number(char) * ((at % 8) + 2), 0) % 11;
-    return rest < 2 ? "0" : String(11 - rest);
-  };
-  const base = String(Math.floor(Math.random() * 1e12)).padStart(12, "0");
-  const first = digit(base);
-  return base + first + digit(base + first);
-}
+/** Of any country. The same one in two companies doesn't have a second trial. */
+export const newTaxId = () => `T-${random()}${random()}`.toUpperCase();
 
 export async function ask<T>(
   method: string,
@@ -85,7 +79,7 @@ export async function newCompany(
   const { id } = await ask<{ id: string }>(
     "POST",
     "/companies",
-    { cnpj: newCnpj(), name, template: "towing" },
+    { tax_id: newTaxId(), name, template: "towing" },
     token
   );
   const forms = await ask<Office["forms"]>(
@@ -107,7 +101,20 @@ export async function newCompany(
   return { id, token, forms };
 }
 
+/** One login for all the files, which `global-setup` makes, as an account has only one */
 let adminToken: Promise<string> | undefined;
+
+/** What only the admins of the platform do. */
+export async function asAdmin<T>(
+  method: string,
+  path: string,
+  body?: object
+): Promise<T> {
+  adminToken ??= Promise.resolve(
+    process.env.ADMIN_TOKEN ?? logIn(ADMINS.api)
+  );
+  return ask<T>(method, `/admin/${path}`, body, await adminToken);
+}
 
 /** With people, only for them, so that the tests of other files don't notice. */
 export async function turn(
@@ -115,19 +122,126 @@ export async function turn(
   isOn: boolean,
   people?: string[]
 ): Promise<void> {
-  adminToken ??= logIn(ADMINS.api);
-  await ask(
-    "PUT",
-    `/admin/features/${feature}`,
-    {
-      enabled: isOn,
-      rollout: people ? "users" : "everyone",
-      percentage: 0,
-      users: people ?? [],
-      excluded_users: [],
-    },
-    await adminToken
-  );
+  await asAdmin("PUT", `features/${feature}`, {
+    enabled: isOn,
+    rollout: people ? "users" : "everyone",
+    percentage: 0,
+    users: people ?? [],
+    excluded_users: [],
+  });
+}
+
+interface Rules {
+  key: string;
+  users: string[];
+}
+
+/** One more person, without taking it from who the other tests gave it to. */
+export async function giveFeature(key: string, email: string): Promise<void> {
+  const users = async () =>
+    (await asAdmin<Rules[]>("GET", "features")).find((one) => one.key === key)
+      ?.users ?? [];
+  // Two at the same time could write over each other
+  for (let tries = 0; tries < 10; tries++) {
+    await turn(key, true, [...new Set([...(await users()), email])]);
+    await new Promise((done) => setTimeout(done, 200 + Math.random() * 300));
+    if ((await users()).includes(email)) return;
+  }
+  throw new Error(`${email} doesn't have ${key}`);
+}
+
+const BILLING_URL = process.env.BILLING_URL ?? "http://localhost:5005";
+const BILLING_KEY = "local-only-backoffice-billing-key-change-it-on-servers";
+const LIMITS = [
+  "people",
+  "forms",
+  "payers",
+  "records",
+  "history_days",
+  "connections",
+  "support_days",
+];
+const plan = (
+  id: string,
+  name: string,
+  month: number,
+  dollars: number,
+  week: number,
+  referral_percent: number,
+  limits: number[]
+) => ({
+  id,
+  name,
+  prices: month ? { 1: month, 6: month * 5 } : {},
+  prices_usd: dollars ? { 1: dollars, 6: dollars * 5 } : {},
+  week,
+  session: 1,
+  limits: Object.fromEntries(LIMITS.map((key, at) => [key, limits[at]])),
+  referral_percent,
+  is_highlighted: id === "team",
+});
+
+/** What a new system has for sale. The same for every test, so one of them is enough. */
+export async function sell(): Promise<void> {
+  const offer = async (body?: object) => {
+    const answer = await fetch(`${BILLING_URL}/offer`, {
+      method: body ? "PUT" : "GET",
+      headers: {
+        "API-KEY": BILLING_KEY,
+        "X-PROJECT": "gestao",
+        "Content-Type": "application/json",
+      },
+      body: body && JSON.stringify(body),
+    });
+    // Another test did it meanwhile
+    if (answer.status === 409) return offer();
+    if (!answer.ok) throw new Error(`The offer: ${await answer.text()}`);
+    return (await answer.json()) as { mode: string; number: number };
+  };
+  const { mode, number } = await offer();
+  if (mode === "on") return;
+  await offer({
+    mode: "on",
+    number,
+    changed_by: "tests",
+    plans: [
+      plan("free", "Grátis", 0, 0, 0.15, 0, [1, 1, 1, 30, 3, 0, 0]),
+      plan("essential", "Essencial", 5900, 1500, 1, 3, [1, 2, 3, 100, 7, 0, 5]),
+      plan("team", "Equipe", 14900, 4900, 4, 5, [3, 5, 15, 500, 15, 1, 3]),
+      plan("company", "Empresa", 34900, 9900, 10, 10, [10, 15, 60, 2000, 30, 3, 2]),
+    ],
+    packs: [
+      { id: "small", price: 2000, price_usd: 700, credits: 2000 },
+      { id: "medium", price: 5000, price_usd: 1500, credits: 5500 },
+    ],
+    week_credits: 1500,
+    referral_credits: 750,
+  });
+}
+
+/** Someone whose emails the fake mail server refuses. */
+export const unreachablePerson = (): Account => {
+  const person = newPerson();
+  return { ...person, email: person.email.replace("@", "@refused.") };
+};
+
+/** The newest email to someone that has a text. */
+export async function emailWith(email: string, text: string) {
+  const query = encodeURIComponent(`to:"${email}" "${text}"`);
+  for (let tries = 0; tries < 40; tries++) {
+    const found = await fetch(`${MAILBOX_URL}/api/v1/search?query=${query}`);
+    const { messages } = (await found.json()) as { messages: { ID: string }[] };
+    if (messages.length) {
+      const mail = await fetch(`${MAILBOX_URL}/api/v1/message/${messages[0].ID}`);
+      return (await mail.json()) as {
+        From: { Name: string };
+        Subject: string;
+        Text: string;
+      };
+    }
+    await new Promise((done) => setTimeout(done, 250));
+  }
+  throw new Error(`No email for ${email} with ${text}`);
 }
 
 /** The address of the last email to someone, from the fake mail server. */

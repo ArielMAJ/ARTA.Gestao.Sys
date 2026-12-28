@@ -45,12 +45,26 @@ services:
       ARTA_SSO_API_KEY: ${SSO_API_KEY:-local-only-login-key-change-it-on-servers}
       ARTA_FLAGS_URL: http://flags:3000
       ARTA_FLAGS_API_KEY: ${FLAGS_API_KEY:-local-only-flags-key-change-it-on-servers}
+      ARTA_CREDITS_URL: http://credits:3000
+      ARTA_CREDITS_API_KEY: ${CREDITS_API_KEY:-local-only-credits-key-change-it-on-servers}
+      ARTA_BILLING_URL: http://billing:3000
+      ARTA_BILLING_API_KEY: ${BILLING_API_KEY:-local-only-billing-key-change-it-on-servers}
+      ARTA_SUPPORT_URL: http://support:3000
+      ARTA_SUPPORT_API_KEY: ${SUPPORT_API_KEY:-local-only-support-key-change-it-on-servers}
+      OWNER_CONTACT: ${OWNER_CONTACT:-}
+      OWNER_EMAIL: ${OWNER_EMAIL:-owner@example.com}
+      SUPPORT_URL: ${SUPPORT_URL:-}
       NOTIFICATIONS_URL: http://notifications:3000
       NOTIFICATIONS_API_KEY: ${NOTIFICATIONS_API_KEY:-local-only-notifications-key-change-it-on-servers}
       # The ids of the accounts that take care of the platform. The first account is 1
       ADMIN_USER_IDS: ${ADMIN_USER_IDS:-1}
+      # Of the backoffice, which takes care of the companies and of what is sent to the AI
+      ADMIN_KEYS_SHA256: ${GESTAO_ADMIN_KEY_SHA256:-8b31dff976681eb09430c36ab5f40a8fb4276455f4dd947988e40dda09caac8e}
       # The tests make many requests and accounts from one address
       LIMITS_MULTIPLIER: ${LIMITS_MULTIPLIER:-1}
+      # As it is online, where only Vercel can write the place of who is asking. The
+      # tests write it here, to be in another country
+      CLIENT_ADDRESS_HEADER: x-real-ip
       # By default a pretend model, which costs nothing. See the README to use a real one
       AI_PROVIDER: ${AI_PROVIDER:-gateway}
       AI_GATEWAY_URL: ${AI_GATEWAY_URL:-http://ai:3000/v1}
@@ -65,9 +79,112 @@ services:
       db: { condition: service_healthy }
       redis: { condition: service_healthy }
       sso: { condition: service_healthy }
+      sso-begin: { condition: service_healthy }
       flags: { condition: service_healthy }
+      credits: { condition: service_healthy }
+      billing: { condition: service_healthy }
+      support: { condition: service_healthy }
       notifications: { condition: service_healthy }
       ai: { condition: service_healthy }
+
+  # Where who takes care of every app changes features and credits
+  backoffice-web:
+    <<: *safe
+    build:
+      context: ./backoffice-web
+      args:
+        EXPO_PUBLIC_API_URL: ${BACKOFFICE_API_URL:-http://localhost:${BACKOFFICE_API_PORT:-5002}}
+    ports:
+      - "127.0.0.1:${BACKOFFICE_PORT:-5174}:5173"
+    depends_on:
+      backoffice-api: { condition: service_healthy }
+
+  backoffice-api:
+    <<: *safe
+    build: ./backoffice-api
+    environment:
+      APPLICATION_HOST: 0.0.0.0
+      APPLICATION_PORT: "3000"
+      REDIS_URL: redis://redis:6379/2
+      PUBLIC_URL: ${BACKOFFICE_API_URL:-http://localhost:${BACKOFFICE_API_PORT:-5002}}
+      APP_URL: ${BACKOFFICE_URL:-http://localhost:${BACKOFFICE_PORT:-5174}}
+      ARTA_SSO_URL: ${ACCOUNT_URL:-http://localhost:${ACCOUNT_PORT:-5003}}
+      ARTA_SSO_INTERNAL_URL: http://account:3000
+      ARTA_SSO_CLIENT_SECRET: local-only-account-secret
+      # The ones of account/sso.sql and of account/server.mjs
+      ADMIN_IDS: 5a6c1f0e-0000-4000-8000-000000000ada,5a6c1f0e-0000-4000-8000-000000000a2a
+      ARTA_SSO_API_URL: http://sso:3000
+      ARTA_SSO_ADMIN_KEY: ${LOGINS_ADMIN_KEY:-local-only-backoffice-logins-key-change-it-on-servers}
+      GESTAO_API_URL: http://api:3000
+      GESTAO_ADMIN_KEY: ${GESTAO_ADMIN_KEY:-local-only-backoffice-gestao-key-change-it-on-servers}
+      ARTA_FLAGS_URL: http://flags:3000
+      ARTA_FLAGS_ADMIN_KEY: ${FLAGS_ADMIN_KEY:-local-only-backoffice-flags-key-change-it-on-servers}
+      ARTA_CREDITS_URL: http://credits:3000
+      ARTA_CREDITS_ADMIN_KEY: ${CREDITS_ADMIN_KEY:-local-only-backoffice-credits-key-change-it-on-servers}
+      ARTA_BILLING_URL: http://billing:3000
+      ARTA_BILLING_ADMIN_KEY: ${BILLING_ADMIN_KEY:-local-only-backoffice-billing-key-change-it-on-servers}
+      LIMITS_MULTIPLIER: ${LIMITS_MULTIPLIER:-1}
+    ports:
+      - "127.0.0.1:${BACKOFFICE_API_PORT:-5002}:3000"
+    depends_on:
+      redis: { condition: service_healthy }
+      flags: { condition: service_healthy }
+      credits: { condition: service_healthy }
+      billing: { condition: service_healthy }
+      account: { condition: service_healthy }
+      sso-begin: { condition: service_healthy }
+
+  # Pretends to be the ARTA account for the backoffice: choose who to be, without a password
+  account:
+    <<: *safe
+    image: node:22-slim
+    user: node
+    command: ["node", "/account/server.mjs"]
+    environment:
+      PUBLIC_URL: ${ACCOUNT_URL:-http://localhost:${ACCOUNT_PORT:-5003}}
+      CLIENT_ID: backoffice
+      CLIENT_SECRET: local-only-account-secret
+      REDIRECT_URI: ${BACKOFFICE_API_URL:-http://localhost:${BACKOFFICE_API_PORT:-5002}}/login/arta
+    volumes:
+      - ./account:/account:ro
+    ports:
+      - "127.0.0.1:${ACCOUNT_PORT:-5003}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      start_period: 20s
+      start_interval: 1s
+
+  # Registers this app in ARTA.SSO, as the backoffice does online, and the ARTA accounts of
+  # who takes care of everything. Nobody logs in with them: the page above pretends to
+  sso-begin:
+    <<: *safe
+    image: postgres:16.3
+    user: postgres
+    environment:
+      PGHOST: db
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      PGDATABASE: sso
+      IDLE: ${SESSION_IDLE_MINUTES:-30}
+      MOST: ${SESSION_MAX_MINUTES:-480}
+      SITE: ${APP_URL:-http://localhost:${WEB_PORT:-5173}}
+      # It only knows the SHA-256 of the key
+      KEY: ${SSO_API_KEY_SHA256:-764876a0a8e4df5fdbda74c5ffdc4a62b89474d9b214cab5807ed03f5c6e45e8}
+    command:
+      - sh
+      - -c
+      - psql -v ON_ERROR_STOP=1 -v site="$$SITE" -v key="$$KEY" -v idle="$$IDLE" -v most="$$MOST" -f /begin.sql && touch /tmp/ready && exec sleep infinity
+    volumes:
+      - ./account/sso.sql:/begin.sql:ro
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/ready"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    depends_on:
+      sso: { condition: service_healthy }
 
   # Accounts and logins
   sso:
@@ -79,16 +196,13 @@ services:
       SECRET_KEY: ${SSO_SECRET_KEY:-local-only-secret-key-change-it-on-servers}
       ALGORITHM: HS256
       REDIS_URL: redis://redis:6379/1
+      # Between two emails that someone asks for. The tests don't wait
+      EMAIL_WAIT_SECONDS: ${EMAIL_WAIT_SECONDS:-60}
       NOTIFICATIONS_URL: http://notifications:3000
       NOTIFICATIONS_API_KEY: ${NOTIFICATIONS_API_KEY:-local-only-notifications-key-change-it-on-servers}
       APP_URL: ${APP_URL:-http://localhost:${WEB_PORT:-5173}}
-      # It only knows the SHA-256 of the key
-      PROJECTS: >-
-        [{"id": "gestao", "keys_sha256":
-        ["${SSO_API_KEY_SHA256:-764876a0a8e4df5fdbda74c5ffdc4a62b89474d9b214cab5807ed03f5c6e45e8}"],
-        "app_url": "${APP_URL:-http://localhost:${WEB_PORT:-5173}}",
-        "notifications_api_key": "${NOTIFICATIONS_API_KEY:-local-only-notifications-key-change-it-on-servers}",
-        "idle_minutes": ${SESSION_IDLE_MINUTES:-30}, "max_minutes": ${SESSION_MAX_MINUTES:-480}}]
+      # Of the backoffice, which takes care of the accounts of every project
+      ADMIN_KEYS_SHA256: ${LOGINS_ADMIN_KEY_SHA256:-91c784e9822dcf1f11489b11a78099c27dad8633893379b87c963a9a8d3c2ce1}
     depends_on:
       db: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -100,11 +214,112 @@ services:
     environment:
       <<: *postgres
       POSTGRES_DATABASE: flags
+      # Of the backoffice, which changes every project
+      ADMIN_KEYS_SHA256: ${FLAGS_ADMIN_KEY_SHA256:-086cec81b098196f5e65daec8c5860ff96bcfee3c6bd4a70f525b24a3961daf6}
       PROJECTS: >-
         [{"id": "gestao", "keys_sha256":
         ["${FLAGS_API_KEY_SHA256:-0d41558c396dbce22a99a4448f809d6b7939dddbe4bc1be9f98932f9ef9400ac}"]}]
     depends_on:
       db: { condition: service_healthy }
+
+  # What each company can spend with the AI. The admins of the platform change it in the app
+  credits:
+    <<: *safe
+    build: ./credits
+    environment:
+      <<: *postgres
+      POSTGRES_DATABASE: credits
+      # Of the backoffice, and of the plans, which give credits
+      ADMIN_KEYS_SHA256: ${CREDITS_ADMIN_KEY_SHA256:-b198c2fa5ebc9f53ae43cd6142bd4f256ee6e9263df5f01790cd0671213c9297},${BILLING_CREDITS_KEY_SHA256:-730492803cabbe12e8bc64c224862dd6782763983042c480fe945b37aa46c7cb}
+      PROJECTS: >-
+        [{"id": "gestao", "keys_sha256":
+        ["${CREDITS_API_KEY_SHA256:-0044a5b13a9043be149604e2af282d827496899ff66dd61fa823be5246297978}"],
+        "rules": {"starting_credits": 30, "prices": {"photo": 2, "audio": 1, "audio_long": 2, "question": 1}}}]
+    depends_on:
+      db: { condition: service_healthy }
+
+  # The tickets of who asks for help. The team sees them in Jira
+  support:
+    <<: *safe
+    build: ./support
+    environment:
+      <<: *postgres
+      POSTGRES_DATABASE: support
+      PROJECTS: >-
+        [{"id": "gestao", "name": "ARTA Gestão de Empresas", "keys_sha256":
+        ["${SUPPORT_API_KEY_SHA256:-0a1f43948d86275ae7cfcf0cf57b52ed81e78c4e20758a4d2e31280806e0dcd0}"], "board": "SUP"}]
+      # By default a pretend Jira, which forgets everything when it stops
+      JIRA_URL: ${JIRA_URL:-http://jira:3000}
+      JIRA_SITE: ${JIRA_SITE:-http://localhost:5006}
+      JIRA_EMAIL: ${JIRA_EMAIL:-team@example.com}
+      JIRA_API_TOKEN: ${JIRA_API_TOKEN:-pretend}
+    depends_on:
+      db: { condition: service_healthy }
+      jira: { condition: service_healthy }
+
+  # Pretends to be Jira, only with what the support asks of it
+  jira:
+    <<: *safe
+    image: node:22-slim
+    user: node
+    command: ["node", "/jira/server.mjs"]
+    volumes:
+      - ./jira:/jira:ro
+    ports:
+      # Only for the tests to answer as the team
+      - "127.0.0.1:${JIRA_PORT:-5006}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      start_period: 20s
+
+  # The plans of the companies and their payments, which the backoffice changes. Nothing is
+  # for sale in a new system
+  billing:
+    <<: *safe
+    build: ./billing
+    environment:
+      <<: *postgres
+      POSTGRES_DATABASE: billing
+      HASH_KEY: ${BILLING_HASH_KEY:-local-only-hash-key-change-it-on-servers}
+      ADMIN_KEYS_SHA256: ${BILLING_ADMIN_KEY_SHA256:-e46eb4c3f8abd2a7d36d0d6b3d14ecbfd4ea8f2c96c363cd2bdc7823592007c1}
+      PROJECTS: gestao:${BILLING_API_KEY_SHA256:-9516166c4f3cba75c7051374b0e97a6190aca4e0f7653a1cc0b58f8c55c9ea7c}
+      ARTA_CREDITS_URL: http://credits:3000
+      ARTA_CREDITS_ADMIN_KEY: ${BILLING_CREDITS_KEY:-local-only-billing-credits-key-change-it-on-servers}
+      # By default a pretend Stripe, where no money moves
+      STRIPE_API_URL: ${STRIPE_API_URL:-http://pay:3000}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-local-only-stripe-key}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-local-only-webhook-secret}
+      LIMITS_MULTIPLIER: ${LIMITS_MULTIPLIER:-1}
+    ports:
+      # Only for the tests to say what is for sale
+      - "127.0.0.1:${BILLING_PORT:-5005}:3000"
+    depends_on:
+      db: { condition: service_healthy }
+      credits: { condition: service_healthy }
+
+  # Pretends to be Stripe: its API, the page where people pay and its webhooks
+  pay:
+    <<: *safe
+    image: node:22-slim
+    user: node
+    command: ["node", "/pay/server.mjs"]
+    environment:
+      PUBLIC_URL: ${PAY_URL:-http://localhost:${PAY_PORT:-5004}}
+      WEBHOOK_URL: http://billing:3000/webhooks/stripe
+      SECRET_KEY: local-only-stripe-key
+      WEBHOOK_SECRET: local-only-webhook-secret
+    volumes:
+      - ./pay:/pay:ro
+    ports:
+      - "127.0.0.1:${PAY_PORT:-5004}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      start_period: 20s
+      start_interval: 1s
 
   # Sends the emails. By default they stay in the mailbox below
   notifications:
@@ -114,9 +329,13 @@ services:
       <<: *postgres
       POSTGRES_DATABASE: notifications
       PROJECTS: >-
-        [{"id": "gestao", "name": "ARTA Gestão de Serviços", "color": "#10233F",
+        [{"id": "gestao", "name": "ARTA Gestão de Empresas", "color": "#10233F",
         "api_key": "${NOTIFICATIONS_API_KEY:-local-only-notifications-key-change-it-on-servers}",
         "origins": ["${APP_URL:-http://localhost:${WEB_PORT:-5173}}"]}]
+      # Who hears about each new account, and about limits that were reached
+      REPORTS_TO: ${OWNER_EMAIL:-owner@example.com}
+      MAX_PER_HOUR: ${EMAILS_PER_HOUR:-80}
+      MAX_PER_DAY: ${EMAILS_PER_DAY:-300}
       SMTP_HOST: ${SMTP_HOST:-mailbox}
       SMTP_PORT: ${SMTP_PORT:-1025}
       SMTP_USER: ${SMTP_USER:-}
@@ -146,6 +365,9 @@ services:
   mailbox:
     <<: *safe
     image: axllent/mailpit:v1.27.11
+    environment:
+      # Refuses the others, to see what happens when an email can't be sent
+      MP_SMTP_ALLOWED_RECIPIENTS: ${MAILBOX_ALLOWS:-}
     ports:
       - "127.0.0.1:${MAILBOX_PORT:-8025}:8025"
 
@@ -160,6 +382,23 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
+
+  # Only in the tests. ARTA.SSO makes at most 200 accounts of an app in an hour, and they
+  # make more, so what it counted is forgotten each minute
+  room-for-accounts:
+    <<: *safe
+    profiles: ["e2e"]
+    image: redis:8-alpine
+    command:
+      - sh
+      - -c
+      - |
+        while true; do
+          redis-cli -h redis -n 1 --scan --pattern 'login:limit:register:*' | xargs -r redis-cli -h redis -n 1 del
+          sleep 60
+        done
+    depends_on:
+      redis: { condition: service_healthy }
 
   # One server, with a database for each service. Online each one has its own
   db:

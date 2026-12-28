@@ -4,6 +4,45 @@ import { type Account, type Office, newCompany, newPerson } from "./api.js";
 export const button = (page: Page, name: string | RegExp) =>
   page.getByRole("button", { name, exact: true });
 
+/** What a text is in the version that is live and in the next one. */
+export const either = (...texts: string[]) =>
+  new RegExp(
+    `^(${texts.map((text) => text.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")).join("|")})$`
+  );
+
+/** The star that opens the assistant: in the bar of a phone, or in the menu on the side.
+ * A tab with this name on a computer is of the version before it. */
+export const star = (page: Page) =>
+  page.viewportSize()!.width < 900
+    ? page.getByRole("tab", { name: "Assistente", exact: true })
+    : button(page, "Assistente");
+
+/** Opens where something new is written down. Says if it was with the star. */
+export async function openAdd(page: Page): Promise<boolean> {
+  const plus = button(page, either("Anotar", "Adicionar", "Novo registro"));
+  await expect(star(page).or(plus).first()).toBeVisible();
+  const hasStar = (await star(page).count()) > 0;
+  await (hasStar ? star(page) : plus.first()).click();
+  return hasStar;
+}
+
+/** Begins a conversation, with words and photos */
+export async function tell(page: Page, text: string, photos = 0) {
+  await page.goto("/assistant");
+  if (photos) {
+    const chooser = page.waitForEvent("filechooser");
+    // On a phone, it is one of the options of "+"
+    await button(page, either("Selecionar fotos", "Anexar")).first().click();
+    if (await button(page, "Anexar").isVisible()) {
+      await button(page, "Selecionar fotos").click();
+    }
+    await (await chooser).setFiles(Array(photos).fill("notebook.png"));
+  }
+  if (text) await page.getByLabel("Digite sua mensagem").fill(text);
+  await button(page, "Enviar").click();
+  await expect(page).toHaveURL(/chat=/);
+}
+
 export async function enter(page: Page, { email, password }: Account) {
   await page.goto("/login");
   await page.getByLabel("E-mail").fill(email);
@@ -53,3 +92,10 @@ export const test = base.extend<{
 });
 
 export { expect };
+
+/** Where the assistant says that the person is. It was written, and now it is an icon */
+export const isAt = (page: Page, type = "") =>
+  page
+    .getByLabel(new RegExp(`^Você está em: ${type}`))
+    .or(page.getByText(new RegExp(`^Você está em: ${type}`)))
+    .first();
