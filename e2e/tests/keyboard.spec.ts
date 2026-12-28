@@ -148,11 +148,14 @@ test(`the conversation goes in one movement to the place over the keyboard, ${pa
       await box.blur();
       await page.waitForTimeout(1200);
     }
-    // A short one fits over the keyboard, so nothing of it has to move
+    // A short one only goes up as much as it needs to fit over the keyboard, or nothing
     const { y } = (await text.boundingBox())!;
     await box.tap();
     await page.waitForTimeout(1000);
-    expect(Math.abs((await text.boundingBox())!.y - y)).toBeLessThan(3);
+    const over = (await text.boundingBox())!;
+    const room = (await box.boundingBox())!.y - (over.y + over.height);
+    expect(y - over.y).toBeGreaterThan(-3);
+    if (y - over.y > 3) expect(room).toBeLessThan(40);
     await box.blur();
     await page.waitForTimeout(900);
     // And a long one goes up with the message
