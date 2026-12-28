@@ -1,3 +1,18 @@
+-- The app, with its key
+INSERT INTO apps (
+  slug, name, app_url, login_methods, idle_minutes, max_minutes, one_login, is_active,
+  created_at, updated_at
+)
+VALUES (
+  'gestao', 'ARTA Gestão de Empresas', :'site', '["password"]',
+  :idle, :most, true, true, now(), now()
+)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO app_keys (app_id, key_hash, created_at, updated_at)
+SELECT id, :'key', now(), now() FROM apps WHERE slug = 'gestao'
+ON CONFLICT DO NOTHING;
+
 -- The numbers are far from the ones of who creates an account, which begin with 1. The
 -- password is of no use: nothing is the hash of it
 INSERT INTO users (
