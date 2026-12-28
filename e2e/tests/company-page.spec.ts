@@ -41,6 +41,8 @@ test("on a computer, what is done the most is one press away", async ({
   office: _,
 }) => {
   test.skip(isMobile, "A phone has the short list");
+  // With room for more than the last thing that someone did
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/settings");
   await expect(page.getByText("Joana Dona").last()).toBeVisible();
   // What was just done is there
@@ -76,19 +78,23 @@ test("what couldn't be loaded doesn't stop the others", async ({ page, isMobile,
   await expect(page).toHaveURL(/\/team$/);
 });
 
-test("on a computer, all of it fits in the window", async ({ page, isMobile, office: _ }) => {
+test("on a computer, it fits the height of the window", async ({ page, isMobile, office: _ }) => {
   test.skip(isMobile, "A phone has the short list");
   await page.setViewportSize({ width: 1440, height: 800 });
   await page.goto("/settings");
-  // The one that ends the page, once what is over it has its size
-  await expect(page.getByText(/cadastrou a empresa/)).toBeVisible();
-  const last = link(page, "Itens excluídos");
-  await expect(last).toBeVisible();
-  const fits = async () => {
-    const box = await last.boundingBox();
-    return !!box && box.y + box.height <= 800;
+  await expect(link(page, "Itens excluídos")).toBeVisible();
+  const invite = button(page, "Convidar");
+  await expect(invite).toBeVisible();
+  await page.waitForTimeout(800);
+  const end = async () => {
+    const box = (await invite.boundingBox())!;
+    return box.y + box.height;
   };
-  // In the version before, it was under the others
-  test.skip(!(await fits()), "This version is taller than the window");
-  await expect(button(page, "Convidar")).toBeInViewport({ ratio: 1 });
+  // In the version before, it was as tall as what is in it
+  test.skip((await end()) > 800, "This version is taller than the window");
+  await expect(link(page, "Itens excluídos")).toBeInViewport({ ratio: 1 });
+  // It uses the room of a taller one
+  await page.setViewportSize({ width: 1440, height: 940 });
+  await expect.poll(end).toBeGreaterThan(860);
+  expect(await end()).toBeLessThan(940);
 });
