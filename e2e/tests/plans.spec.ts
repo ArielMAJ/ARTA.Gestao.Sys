@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import {
   asAdmin,
   ask,
-  giveFeature, newCnpj,
+  giveFeature,
   newPerson,
   register,
   sell,
@@ -151,7 +151,6 @@ test("who comes by a link of another company tries it for longer", async ({
   await expect(other).toHaveURL(/login/);
   await enter(other, friend);
   await expect(other.getByText(/^Indicação registrada/)).toBeVisible();
-  await other.getByLabel("CNPJ", { exact: true }).fill(newCnpj());
   await other.getByLabel("Nome da empresa", { exact: true }).fill("Táxi do Bento");
   await other.getByRole("radio", { name: /^Táxi/ }).click();
   await button(other, "Cadastrar empresa").click();

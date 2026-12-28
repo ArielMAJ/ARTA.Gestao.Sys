@@ -1,4 +1,4 @@
-import { ADMINS, ask, logIn, newCnpj } from "../api.js";
+import { ADMINS, ask, logIn } from "../api.js";
 import { button, either, expect, tell, test } from "../fixtures.js";
 
 test("the AI uses the credits of the company, and says when they are over", async ({
@@ -21,7 +21,7 @@ test("the AI uses the credits of the company, and says when they are over", asyn
   const { id } = await ask<{ id: string }>(
     "POST",
     "/companies",
-    { cnpj: newCnpj(), name: "Outra", template: "towing" },
+    { name: "Outra", template: "towing" },
     token
   );
   const other = await ask<{ credits: number }>(

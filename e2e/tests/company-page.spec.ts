@@ -17,7 +17,7 @@ async function addPartner(page: Page, name: string) {
 test("the company says what it has now", async ({ page, isMobile, office: _ }) => {
   await page.goto("/settings");
   await expect(page.getByRole("heading", { name: "Guincho Boa Viagem" })).toBeVisible();
-  await expect(page.getByText(/^CNPJ \S+/)).toBeVisible();
+  await expect(page.getByText(/^11\.222\.333\/0001-81/)).toBeVisible();
   await says(page, "Pagadores", isMobile ? "1" : /^1 /);
   await expect(page.getByText("Não preenchido")).toHaveCount(0);
 
