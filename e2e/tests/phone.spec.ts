@@ -124,11 +124,10 @@ test("the history says who did what, and brings it back", async ({
 
 test("a deleted company can come back", async ({ page, office: _ }) => {
   await page.goto("/settings/company");
-  const cnpj = (await page.getByText(/^CNPJ /).innerText()).slice(5);
   await button(page, "Excluir empresa").click();
-  await page.getByLabel(/^(Escreva|Digite)/).fill(cnpj);
+  await page.getByLabel(/^(Escreva|Digite)/).fill("guincho boa viagem");
   await button(page, "Excluir empresa").last().click();
-  await expect(page.getByText("Empresas excluídas")).toBeVisible();
+  await expect(page.getByText("Empresas e espaços excluídos")).toBeVisible();
   await button(page, "Restaurar").click();
   await expect(page.getByText(either("O mês da empresa", "Resumo do mês"))).toBeVisible();
 });

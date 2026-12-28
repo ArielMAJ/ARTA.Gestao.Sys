@@ -101,7 +101,7 @@ test("the integrations are in the account", async ({ page, office: _ }) => {
 const NARROW: [string, string][] = [
   ["/partners/new", "Nome"],
   ["/account", "Idioma"],
-  ["/new-company", "CNPJ"],
+  ["/new-company", "Nome da empresa"],
   ["/settings/company", "Cidade"],
 ];
 test("a narrow page is in the middle, in line with its title", async ({
