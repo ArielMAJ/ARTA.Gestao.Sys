@@ -3,6 +3,7 @@ import {
   asAdmin,
   ask,
   giveFeature,
+  newCompany,
   newPerson,
   register,
   sell,
@@ -24,9 +25,10 @@ const tokenOf = (page: Page) =>
   page.evaluate(() => localStorage.getItem("gestao.session")!);
 
 /** The page of the pretend Stripe, which comes back by itself. */
-async function pay(page: Page, amount: string) {
+async function pay(page: Page, amount: string, card = "") {
   await expect(page.getByText("Pretend payment").first()).toBeVisible();
   await expect(page.getByText(amount)).toBeVisible();
+  await page.getByLabel("Card").fill(card);
   await button(page, "Pay").click();
 }
 
@@ -164,6 +166,99 @@ test("who comes by a link of another company tries it for longer", async ({
 
   await page.reload();
   await expect(page.getByText("Em teste ou aguardando pagamento")).toBeVisible();
+});
+
+/** As Vercel says it online, from the address of the connection. */
+const from = (page: Page, country: string) =>
+  page.route(`${process.env.API_URL ?? "http://localhost:5001"}/**`, (route) =>
+    route.continue({
+      headers: { ...route.request().headers(), "x-vercel-ip-country": country },
+    })
+  );
+
+test("who is in another country pays in dollars", async ({
+  page,
+  owner,
+  office,
+}) => {
+  expect(office.id).toBeTruthy();
+  await giveFeature("plans", owner.email);
+  await from(page, "PT");
+  await page.goto("/plans");
+  await expect(page.getByText("US$ 49", { exact: true })).toBeVisible();
+  await expect(page.getByText(/R\$ \d/)).toHaveCount(0);
+  await link(page, "Testar o Equipe").click();
+  await expect(page.getByText("Primeira cobrança: US$ 49")).toBeVisible();
+  await button(page, "Continuar para o pagamento").click();
+  await pay(page, "7 days free, then US$ 49.00");
+  await expect(page.getByText(/^Teste gratuito até/)).toBeVisible();
+
+  // It goes on in dollars, also when the person comes to Brazil
+  await page.unrouteAll();
+  await from(page, "BR");
+  await page.goto("/plan");
+  await button(page, "Iniciar o plano agora").click();
+  await button(page, "Pagar US$ 49").click();
+  await expect(page.getByText(/^Próxima cobrança em/)).toBeVisible();
+  await page.goto("/plans");
+  await expect(page.getByText("US$ 99", { exact: true })).toBeVisible();
+  await page.goto("/credits");
+  await page.getByRole("radio", { name: /^2\.000 créditos/ }).click();
+  await button(page, "Pagar US$ 7").click();
+  await expect(page.getByText("US$ 7.00")).toBeVisible();
+});
+
+test("a card has only one trial", async ({ page, owner, office, browser }) => {
+  expect(office.id).toBeTruthy();
+  const card = `card-${Date.now()}`;
+  await giveFeature("plans", owner.email);
+  await page.goto("/plans/essential");
+  await button(page, "Continuar para o pagamento").click();
+  await pay(page, "7 days free, then R$ 59.00", card);
+  await expect(page.getByText(/^Teste gratuito até/)).toBeVisible();
+
+  const second = newPerson("Bento Segundo");
+  await newCompany(second, "Outra Conta");
+  await giveFeature("plans", second.email);
+  const other = await (await browser.newContext()).newPage();
+  await enter(other, second);
+  await other.goto("/plans/essential");
+  await button(other, "Continuar para o pagamento").click();
+  await pay(other, "7 days free, then R$ 59.00", card);
+  await expect(other.getByText(/^Este cartão já teve um teste gratuito/)).toBeVisible();
+  await expect(other.getByText("Limites do Grátis")).toBeVisible();
+  // It can still have the plan, which is paid today
+  await other.goto("/plans/essential");
+  await button(other, "Continuar para o pagamento").click();
+  await pay(other, "Total: R$ 59.00", card);
+  await expect(other.getByText(/^Próxima cobrança em/)).toBeVisible();
+  await expect(other.getByText(/^Este cartão já teve/)).toHaveCount(0);
+  await other.context().close();
+});
+
+test("a new account in the same browser has no second trial", async ({
+  page,
+  owner,
+  office,
+}) => {
+  expect(office.id).toBeTruthy();
+  await giveFeature("plans", owner.email);
+  await begin(page);
+  const second = newPerson("Joana de Novo");
+  await newCompany(second, "Outra Conta");
+  await giveFeature("plans", second.email);
+  // Only the login leaves, as when someone logs out
+  await page.evaluate(() => localStorage.removeItem("gestao.session"));
+  await enter(page, second);
+  await page.goto("/plans/essential");
+  await expect(page.getByText("Tudo liberado")).toBeVisible();
+  await button(page, "Continuar para o pagamento").click();
+  // Only now it is known, so nobody pays today without being told
+  await expect(page.getByText(/^O teste gratuito já foi utilizado/)).toBeVisible();
+  await expect(page.getByText("Cobrança de R$ 59")).toBeVisible();
+  await button(page, "Continuar para o pagamento").click();
+  await expect(page.getByText("Pretend payment").first()).toBeVisible();
+  await expect(page.getByText("Total: R$ 59.00")).toBeVisible();
 });
 
 test("only administrators see the money, and nobody else finds the pages", async ({
