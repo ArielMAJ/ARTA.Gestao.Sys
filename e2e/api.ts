@@ -32,19 +32,8 @@ export const newPerson = (name = "Maria Teste"): Account => ({
   password: PASSWORD,
 });
 
-/** A valid CNPJ that nobody else in the tests has. */
-export function newCnpj(): string {
-  const digit = (text: string) => {
-    const rest =
-      [...text]
-        .reverse()
-        .reduce((sum, char, at) => sum + Number(char) * ((at % 8) + 2), 0) % 11;
-    return rest < 2 ? "0" : String(11 - rest);
-  };
-  const base = String(Math.floor(Math.random() * 1e12)).padStart(12, "0");
-  const first = digit(base);
-  return base + first + digit(base + first);
-}
+/** Of any country. The same one in two companies doesn't have a second trial. */
+export const newTaxId = () => `T-${random()}${random()}`.toUpperCase();
 
 export async function ask<T>(
   method: string,
@@ -90,7 +79,7 @@ export async function newCompany(
   const { id } = await ask<{ id: string }>(
     "POST",
     "/companies",
-    { cnpj: newCnpj(), name, template: "towing" },
+    { tax_id: newTaxId(), name, template: "towing" },
     token
   );
   const forms = await ask<Office["forms"]>(

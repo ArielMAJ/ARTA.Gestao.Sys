@@ -3,7 +3,7 @@ import {
   type Account,
   emailWith,
   linkIn,
-  newCnpj,
+  newCompany,
   newPerson,
   register,
   turn,
@@ -29,13 +29,57 @@ test("someone creates an account and a company, and starts", async ({
   await expect(page).toHaveURL(/login/);
   await createAccount(page, person);
 
-  await page.getByLabel("CNPJ", { exact: true }).fill("11.111.111/1111-11");
   await page.getByLabel("Nome da empresa", { exact: true }).fill("Socorro Dois Irmãos");
-  await page.getByLabel("CNPJ", { exact: true }).fill(newCnpj());
   await button(page, "Cadastrar empresa").click();
   // It is the name of the company that shows from now on, not the one of the system
   await expect(page.getByText("Socorro Dois Irmãos").first()).toBeVisible();
   await expect(page.getByText(either("Primeiros passos", "Configuração inicial"))).toBeVisible();
+});
+
+test("a personal space has its own words, and becomes a company", async ({
+  page,
+  isMobile,
+}) => {
+  const person = newPerson("Joana Dona");
+  await page.goto("/");
+  await createAccount(page, person);
+  await page.getByRole("radio", { name: /^Para mim/ }).click();
+  // Its name begins as the one of the person
+  await expect(page.getByLabel("Nome do espaço", { exact: true })).toHaveValue("Joana Dona");
+  await page.getByLabel(/^CPF, CNPJ/).fill("529.982.247-25");
+  await button(page, "Criar espaço").click();
+  await expect(page.getByText(either("Primeiros passos", "Configuração inicial"))).toBeVisible();
+  await page.goto("/settings");
+  await expect(page.getByText(/^529\.982\.247-25/)).toBeVisible();
+  if (!isMobile) await expect(page.getByRole("tab", { name: "Meu espaço" })).toBeVisible();
+
+  await page.goto("/settings/company");
+  await expect(button(page, "Excluir espaço")).toBeVisible();
+  await page.getByRole("radio", { name: /^Para minha empresa/ }).click();
+  await page.getByLabel("Nome da empresa", { exact: true }).fill("Joana Guinchos");
+  await page.getByLabel(/^CPF, CNPJ/).fill("");
+  await button(page, "Salvar").click();
+  await expect(button(page, "Excluir empresa")).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("radio", { name: /^Para minha empresa/ })).toBeChecked();
+  await expect(page.getByLabel(/^CPF, CNPJ/)).toHaveValue("");
+});
+
+test("two companies can have the same name and tax ID", async ({ page }) => {
+  for (const _ of [1, 2]) await newCompany(newPerson("Joana Dona"), "Guincho Igual");
+  const person = newPerson("Joana Dona");
+  await newCompany(person, "Guincho Igual");
+  await enter(page, person);
+  await page.goto("/new-company");
+  await page.getByLabel("Nome da empresa", { exact: true }).fill("Guincho Igual");
+  await page.getByLabel(/^CPF, CNPJ/).fill("11.222.333/0001-81");
+  await button(page, /^Moeda/).click();
+  await page.getByLabel("Pesquisar moeda").fill("ien");
+  await page.getByText(/\(JPY\)/).click();
+  await button(page, "Cadastrar empresa").click();
+  await expect(page).not.toHaveURL(/new-company/);
+  await page.goto("/settings/company");
+  await expect(button(page, /^Moeda.*JPY/)).toBeVisible();
 });
 
 test("who takes care of the platform hears about a new account", async () => {
