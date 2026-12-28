@@ -75,7 +75,30 @@ flowchart LR
     flag -->|off| link["Invitations by a link to copy"]
 ```
 
-## 5. Only on your computer
+## 5. Support opens the app as a user
+
+```mermaid
+sequenceDiagram
+    actor S as Support
+    participant B as ARTA.Backoffice
+    participant L as ARTA.SSO
+    participant W as App, in a new tab
+    participant A as ARTA.Gestao.API
+    S->>B: as this user, only to look or also to change, and why
+    B->>L: is it on for this app? Keeps who, as whom and why
+    L-->>W: through the backoffice, a code that works once
+    W->>A: the code
+    A->>L: the code, with the key of the app
+    L-->>A: a login with a mark, for 30 minutes
+    A->>A: writes it in the history of the companies of the user
+    Note over A: Each request: can a visit do this?
+```
+
+Only the work of the company can be changed. The way in, the team, the money and the integrations are only of the user. It
+ends with the button, the time, the switch of the app, or when the account of the user or of the support is blocked, and
+never comes back. `e2e/tests/visits.spec.ts` tries to get around each of these.
+
+## 6. Only on your computer
 
 One Postgres has a database for each service, a [Mailpit](https://mailpit.axllent.org) keeps the emails, and `ai/server.mjs`
 pretends to be the AI Gateway, and `pay/server.mjs` to be Stripe, with its webhooks. `account/server.mjs` pretends to be the site of the ARTA account, where people log in to
