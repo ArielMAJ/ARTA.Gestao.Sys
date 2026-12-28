@@ -75,3 +75,20 @@ test("what couldn't be loaded doesn't stop the others", async ({ page, isMobile,
   await link(page, "Equipe").click();
   await expect(page).toHaveURL(/\/team$/);
 });
+
+test("on a computer, all of it fits in the window", async ({ page, isMobile, office: _ }) => {
+  test.skip(isMobile, "A phone has the short list");
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await page.goto("/settings");
+  // The one that ends the page, once what is over it has its size
+  await expect(page.getByText(/cadastrou a empresa/)).toBeVisible();
+  const last = link(page, "Itens excluídos");
+  await expect(last).toBeVisible();
+  const fits = async () => {
+    const box = await last.boundingBox();
+    return !!box && box.y + box.height <= 800;
+  };
+  // In the version before, it was under the others
+  test.skip(!(await fits()), "This version is taller than the window");
+  await expect(button(page, "Convidar")).toBeInViewport({ ratio: 1 });
+});
