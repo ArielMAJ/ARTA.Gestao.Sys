@@ -9,7 +9,7 @@ up: repositories ## Build and start the whole system. Open http://localhost:5173
 
 .PHONY: repositories
 repositories: ## Get the code of each service, at the versions that work together.
-	@for service in api=ARTA.Gestao.API web=ARTA.Gestao.WEB sso=ARTA.SSO notifications=ARTA.Notifications flags=ARTA.Flags credits=ARTA.Credits billing=ARTA.Billing backoffice-api=ARTA.Backoffice.API backoffice-web=ARTA.Backoffice.WEB; do \
+	@for service in api=ARTA.Gestao.API web=ARTA.Gestao.WEB sso=ARTA.SSO notifications=ARTA.Notifications flags=ARTA.Flags credits=ARTA.Credits billing=ARTA.Billing support=ARTA.Support backoffice-api=ARTA.Backoffice.API backoffice-web=ARTA.Backoffice.WEB; do \
 		./get-service.sh "$${service%%=*}" "$${service#*=}" || exit 1; \
 	done
 

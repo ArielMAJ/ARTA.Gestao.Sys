@@ -49,6 +49,8 @@ services:
       ARTA_CREDITS_API_KEY: ${CREDITS_API_KEY:-local-only-credits-key-change-it-on-servers}
       ARTA_BILLING_URL: http://billing:3000
       ARTA_BILLING_API_KEY: ${BILLING_API_KEY:-local-only-billing-key-change-it-on-servers}
+      ARTA_SUPPORT_URL: http://support:3000
+      ARTA_SUPPORT_API_KEY: ${SUPPORT_API_KEY:-local-only-support-key-change-it-on-servers}
       OWNER_CONTACT: ${OWNER_CONTACT:-}
       OWNER_EMAIL: ${OWNER_EMAIL:-owner@example.com}
       SUPPORT_URL: ${SUPPORT_URL:-}
@@ -75,6 +77,7 @@ services:
       flags: { condition: service_healthy }
       credits: { condition: service_healthy }
       billing: { condition: service_healthy }
+      support: { condition: service_healthy }
       notifications: { condition: service_healthy }
       ai: { condition: service_healthy }
 
@@ -197,6 +200,42 @@ services:
         "rules": {"starting_credits": 30, "prices": {"photo": 2, "audio": 1, "audio_long": 2, "text": 1, "question": 1}}}]
     depends_on:
       db: { condition: service_healthy }
+
+  # The tickets of who asks for help. The team sees them in Jira
+  support:
+    <<: *safe
+    build: ./support
+    environment:
+      <<: *postgres
+      POSTGRES_DATABASE: support
+      PROJECTS: >-
+        [{"id": "gestao", "name": "ARTA Gestão de Empresas", "keys_sha256":
+        ["${SUPPORT_API_KEY_SHA256:-0a1f43948d86275ae7cfcf0cf57b52ed81e78c4e20758a4d2e31280806e0dcd0}"], "board": "SUP"}]
+      # By default a pretend Jira, which forgets everything when it stops
+      JIRA_URL: ${JIRA_URL:-http://jira:3000}
+      JIRA_SITE: ${JIRA_SITE:-http://localhost:5006}
+      JIRA_EMAIL: ${JIRA_EMAIL:-team@example.com}
+      JIRA_API_TOKEN: ${JIRA_API_TOKEN:-pretend}
+    depends_on:
+      db: { condition: service_healthy }
+      jira: { condition: service_healthy }
+
+  # Pretends to be Jira, only with what the support asks of it
+  jira:
+    <<: *safe
+    image: node:22-slim
+    user: node
+    command: ["node", "/jira/server.mjs"]
+    volumes:
+      - ./jira:/jira:ro
+    ports:
+      # Only for the tests to answer as the team
+      - "127.0.0.1:${JIRA_PORT:-5006}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      start_period: 20s
 
   # The plans of the companies and their payments, which the backoffice changes. Nothing is
   # for sale in a new system
