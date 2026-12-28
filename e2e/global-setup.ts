@@ -11,5 +11,5 @@ export default async function setup() {
     }
   }
   await turn("emails", false);
-  for (const one of ["ai-capture", "ai-assistant", "mcp"]) await turn(one, true);
+  for (const one of ["ai-assistant", "mcp"]) await turn(one, true);
 }
