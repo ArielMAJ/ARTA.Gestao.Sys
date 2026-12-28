@@ -83,6 +83,10 @@ test("someone asks for help, and follows it until it is solved", async ({
   await expect(notice).toHaveCount(0);
   await page.goto("/support");
   await expect(row).toContainText("Resolvido");
+  // It ended, so there is nothing more to write in it
+  await row.click();
+  await expect(page.getByText("Chamado encerrado")).toBeVisible();
+  await expect(page.getByLabel("Escreva para o suporte")).toHaveCount(0);
   await page.goto("/");
   await expect(page.getByText("Guincho Boa Viagem").first()).toBeVisible();
   await page.waitForTimeout(1500);
