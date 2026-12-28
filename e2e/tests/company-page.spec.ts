@@ -41,6 +41,8 @@ test("on a computer, what is done the most is one press away", async ({
   office: _,
 }) => {
   test.skip(isMobile, "A phone has the short list");
+  // With room for more than the last thing that someone did
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/settings");
   await expect(page.getByText("Joana Dona").last()).toBeVisible();
   // What was just done is there
@@ -74,4 +76,23 @@ test("what couldn't be loaded doesn't stop the others", async ({ page, isMobile,
   await says(page, "Tipos de serviço", isMobile ? /^\d+$/ : /^\d+ Guincho/);
   await link(page, "Equipe").click();
   await expect(page).toHaveURL(/\/team$/);
+});
+
+test("on a computer, it fits the height of the window", async ({ page, isMobile, office: _ }) => {
+  test.skip(isMobile, "A phone has the short list");
+  await page.setViewportSize({ width: 1440, height: 940 });
+  await page.goto("/settings");
+  const invite = button(page, "Convidar");
+  await expect(invite).toBeVisible();
+  await expect(page.getByText(/cadastrou a empresa/)).toBeVisible();
+  const end = async () => {
+    const box = (await invite.boundingBox())!;
+    return box.y + box.height;
+  };
+  // In the version before, it ended where what is in it ended
+  test.skip((await end()) < 860, "This version doesn't use the whole window");
+  expect(await end()).toBeLessThan(940);
+  await page.setViewportSize({ width: 1440, height: 760 });
+  await expect.poll(end).toBeLessThan(760);
+  await expect(link(page, "Itens excluídos")).toBeInViewport({ ratio: 1 });
 });
