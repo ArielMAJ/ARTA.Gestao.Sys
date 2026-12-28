@@ -124,10 +124,16 @@ test("a narrow page is in the middle, in line with its title", async ({
     expect(Math.abs(x + width / 2 - middle), path).toBeLessThan(2);
     // The panel begins where the button to go back does, or the title
     const back = button(page, "Voltar");
-    const first = (await back.count())
-      ? back
-      : page.getByRole("heading").first();
-    const start = (await first.boundingBox())!.x;
-    expect(Math.abs(x - 17 - start), path).toBeLessThan(2);
+    const isBack = (await back.count()) > 0;
+    const starts = isBack
+      ? // Without a box around it, what is in line is the arrow
+        [back, back.locator("> *").first()]
+      : [page.getByRole("heading").first()];
+    const away = await Promise.all(
+      starts.map(async (one) =>
+        Math.abs(x - 17 - (await one.boundingBox())!.x)
+      )
+    );
+    expect(Math.min(...away), path).toBeLessThan(2);
   }
 });

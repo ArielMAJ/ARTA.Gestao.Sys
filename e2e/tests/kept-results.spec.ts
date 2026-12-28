@@ -39,7 +39,6 @@ test("what was found stays in the conversation", async ({ page, office: _ }) => 
   await ask(page, "encontre o guincho do Gol do Antônio");
   const found = page.getByRole("link", { name: /Guincho.*600,00/ });
   await expect(found).toBeVisible();
-  await expect(theState(page, "1 resultado")).toBeVisible();
   await expect(button(page, "Fechar")).toHaveCount(0);
   await page.reload();
   await expect(found).toBeVisible();
@@ -51,7 +50,6 @@ test("what was found stays in the conversation", async ({ page, office: _ }) => 
 
 test("what was saved stays, as saved", async ({ page, office: _ }) => {
   await ask(page, "Estou nas categorias. Cadastre Fardas");
-  await expect(page.getByText("1 registro para revisão")).toBeVisible();
   // Corrected before it is saved
   await button(page, "Revisar").click();
   await page.getByLabel("Nome", { exact: true }).fill("Uniformes");

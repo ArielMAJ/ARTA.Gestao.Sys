@@ -178,7 +178,7 @@ test("what is said can also change how the company works", async ({
     // The one before may still be leaving, and it would take the press
     await expect(button(page, "Salvar")).toHaveCount(left);
     await button(page, "Salvar").first().click();
-    await expect(page.getByText(new RegExp(`^${left} registros? para revisão`))).toBeVisible();
+    await expect(button(page, "Descartar")).toHaveCount(left);
   }
   await expect(button(page, /^(Salvar|Confirmar)$/)).toHaveCount(1);
   await button(page, /^(Salvar|Confirmar)$/)

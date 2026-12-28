@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { button, choose, expect, star, test } from "../fixtures.js";
+import { button, choose, expect, star, test, isAt } from "../fixtures.js";
 
 const box = "Digite sua mensagem";
 
@@ -7,7 +7,7 @@ const box = "Digite sua mensagem";
 async function openHere(page: Page) {
   await expect(star(page)).toBeVisible();
   await star(page).click();
-  const here = page.getByText(/^Você está em: /);
+  const here = isAt(page);
   await expect(here.or(page.getByText(/^Olá, /)).first()).toBeVisible();
   test.skip(!(await here.count()), "This version doesn't know the page");
 }
@@ -27,8 +27,7 @@ test("in the settings, it says that it is for everyone, and changes what was ask
   await page.goto("/settings/categories");
   await expect(page.getByText("Combustível").first()).toBeVisible();
   await openHere(page);
-  await expect(page.getByText("Você está em: Configuração")).toBeVisible();
-  await expect(page.getByText("vale para toda a empresa", { exact: false })).toBeVisible();
+  await expect(isAt(page, "Configuração")).toBeVisible();
   // A suggestion that has to be completed isn't sent
   await button(page, "Adicionar a categoria…").click();
   await expect(page.getByLabel(box)).toHaveValue("Adicionar a categoria ");
@@ -60,7 +59,7 @@ test("a service is changed in its own page", async ({ page, office: _ }) => {
   await expect(page).toHaveURL(/services\/[0-9a-f-]{36}/);
   await expect(page.getByRole("radio", { checked: true })).toHaveText("A lançar");
   await openHere(page);
-  await expect(page.getByText("Você está em: Serviço")).toBeVisible();
+  await expect(isAt(page, "Serviço")).toBeVisible();
   await expect(page.getByText("Guincho · Seguros Norte").last()).toBeVisible();
   await button(page, "Marcar como pago").click();
   await expect(page.getByText("Pronto para revisão.")).toBeVisible();

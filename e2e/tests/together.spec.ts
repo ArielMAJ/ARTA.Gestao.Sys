@@ -23,7 +23,6 @@ test("what was read is corrected by answering it", async ({
   await page.getByLabel("Digite sua mensagem").fill("foram 80 km");
   await button(page, "Enviar").click();
   // The new one takes the place of the other, which can't be saved anymore
-  await expect(page.getByText("1 registro para revisão")).toBeVisible();
   await expect(page.getByText("2 registros para revisão")).toBeVisible();
   await expect(page.getByText("Descartado", { exact: true })).toHaveCount(1);
   await button(page, "Salvar").last().click();

@@ -1,5 +1,5 @@
 import { asAdmin, ask, giveFeature, sell } from "../api.js";
-import { button, expect, star, tell, test } from "../fixtures.js";
+import { button, expect, star, tell, test, isAt } from "../fixtures.js";
 
 interface Rules {
   rules: { allowance_period: string };
@@ -118,7 +118,7 @@ test("close to the limit, one line says it, and shows how much is left", async (
   await expect(page.getByText("3 registros para revisão")).toBeVisible();
   await page.goto("/expenses");
   await star(page).click();
-  await expect(page.getByText(/^Você está em/)).toBeVisible();
+  await expect(isAt(page)).toBeVisible();
   await expect(page.getByText(/^Uso da IA/)).toHaveCount(0);
 
   await tell(page, "", 1);
