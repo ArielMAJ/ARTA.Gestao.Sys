@@ -76,7 +76,7 @@ test("the companies of the app, and what can be sent to the AI", async ({
 }, info) => {
   const page = await openBackoffice(browser, info, "/apps/gestao/companies");
   await expect(page.getByText("Ativos em 30 dias")).toBeVisible();
-  await page.getByLabel("Buscar por nome ou CNPJ").fill("Guincho Boa");
+  await page.getByLabel("Buscar por nome ou identificação fiscal").fill("Guincho Boa");
   await expect(page.getByRole("link", { name: /Guincho Boa Viagem/ }).first()).toBeVisible();
   await page.goto(`${BACKOFFICE}/apps/gestao/companies/00000000-0000-4000-8000-000000000000`);
   await expect(page.getByText(/não foi encontrad|não encontrad|indisponível/i).first()).toBeVisible();
