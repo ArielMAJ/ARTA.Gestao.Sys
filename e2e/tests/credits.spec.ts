@@ -1,12 +1,5 @@
-import {
-  ADMINS,
-  ask,
-  logIn,
-  newCnpj,
-  newCompany,
-  newPerson,
-} from "../api.js";
-import { button, either, enter, expect, tell, test } from "../fixtures.js";
+import { ADMINS, ask, logIn, newCnpj } from "../api.js";
+import { button, either, expect, tell, test } from "../fixtures.js";
 
 test("the AI uses the credits of the company, and says when they are over", async ({
   page,
@@ -56,31 +49,4 @@ test("without credits nothing is read, and everything else works", async ({
   await page.goto("/services");
   await button(page, "Novo serviço").first().click();
   await expect(page).toHaveURL(/services\/new/);
-});
-
-test("the admin of the platform gives credits and chooses the limits", async ({
-  page,
-  isMobile,
-}) => {
-  test.skip(isMobile, "The admin has one login at a time");
-  const name = `Reboque ${Date.now()}`;
-  await newCompany(newPerson("Joana Dona"), name);
-  await enter(page, ADMINS.page);
-  await page.goto("/platform");
-  await expect(page.getByText(either("Quantos créditos custa cada uso", "Créditos por uso"))).toBeVisible();
-  await page.getByPlaceholder(either("Procurar por nome ou CNPJ", "Pesquisar por nome ou CNPJ")).fill(name);
-  await expect(button(page, either("Ver", "Consultar"))).toHaveCount(1);
-  await expect(page.getByText(/30 créditos$/)).toBeVisible();
-  await button(page, `Limites de ${name}`).click();
-  await expect(page.getByText(/30 créditos e 0 (grátis|gratuitos)/)).toBeVisible();
-  await button(page, either("Dar", "Adicionar")).click();
-  await expect(page.getByText(/80 créditos e 0 (grátis|gratuitos)/)).toBeVisible();
-  await expect(page.getByText(either("Mudança da plataforma", "Ajuste da plataforma"))).toBeVisible();
-
-  await page.getByLabel(either("Grátis desta empresa", "Créditos gratuitos desta empresa")).fill("5");
-  await button(page, either("Salvar os limites", "Salvar limites")).click();
-  await expect(page.getByText(/80 créditos e 5 (grátis|gratuitos)/)).toBeVisible();
-  await page.getByLabel(either("Máximo por dia desta empresa", "Limite diário desta empresa")).fill("muitos");
-  await expect(page.getByText(/Use só um número inteiro|Informe um número inteiro/)).toBeVisible();
-  await expect(button(page, either("Salvar os limites", "Salvar limites"))).toBeDisabled();
 });

@@ -7,8 +7,9 @@ make up
 ```
 
 It needs Docker, Git and Make. When it ends, open http://localhost:5173, create an account and register a company (any
-valid CNPJ works, such as 11.222.333/0001-81). The first account also takes care of the platform: in "Platform" it turns
-on emails, reading photos, the assistant and the connections, which begin off.
+valid CNPJ works, such as 11.222.333/0001-81). To turn on emails, reading
+photos, the assistant and the connections, which begin off, open the backoffice in http://localhost:5174 and choose
+"Ada Admin". There is also how to find an account and open the app as its user.
 
 | Address | |
 |---|---|

@@ -58,6 +58,8 @@ services:
       NOTIFICATIONS_API_KEY: ${NOTIFICATIONS_API_KEY:-local-only-notifications-key-change-it-on-servers}
       # The ids of the accounts that take care of the platform. The first account is 1
       ADMIN_USER_IDS: ${ADMIN_USER_IDS:-1}
+      # Of the backoffice, which takes care of the companies and of what is sent to the AI
+      ADMIN_KEYS_SHA256: ${GESTAO_ADMIN_KEY_SHA256:-8b31dff976681eb09430c36ab5f40a8fb4276455f4dd947988e40dda09caac8e}
       # The tests make many requests and accounts from one address
       LIMITS_MULTIPLIER: ${LIMITS_MULTIPLIER:-1}
       # By default a pretend model, which costs nothing. See the README to use a real one
@@ -105,7 +107,12 @@ services:
       ARTA_SSO_URL: ${ACCOUNT_URL:-http://localhost:${ACCOUNT_PORT:-5003}}
       ARTA_SSO_INTERNAL_URL: http://account:3000
       ARTA_SSO_CLIENT_SECRET: local-only-account-secret
-      ADMIN_IDS: ada,ana
+      # The ones of accounts.sql and of account/server.mjs
+      ADMIN_IDS: 5a6c1f0e-0000-4000-8000-000000000ada,5a6c1f0e-0000-4000-8000-000000000a2a
+      ARTA_SSO_API_URL: http://sso:3000
+      ARTA_SSO_ADMIN_KEY: ${LOGINS_ADMIN_KEY:-local-only-backoffice-logins-key-change-it-on-servers}
+      GESTAO_API_URL: http://api:3000
+      GESTAO_ADMIN_KEY: ${GESTAO_ADMIN_KEY:-local-only-backoffice-gestao-key-change-it-on-servers}
       ARTA_FLAGS_URL: http://flags:3000
       ARTA_FLAGS_ADMIN_KEY: ${FLAGS_ADMIN_KEY:-local-only-backoffice-flags-key-change-it-on-servers}
       ARTA_CREDITS_URL: http://credits:3000
@@ -121,6 +128,7 @@ services:
       credits: { condition: service_healthy }
       billing: { condition: service_healthy }
       account: { condition: service_healthy }
+      arta-accounts: { condition: service_healthy }
 
   # Pretends to be the ARTA account for the backoffice: choose who to be, without a password
   account:
@@ -144,6 +152,31 @@ services:
       start_period: 20s
       start_interval: 1s
 
+  # The ARTA accounts of who takes care of everything, so that ARTA.SSO knows who asks for
+  # something. Nobody logs in with them: the page above is what pretends to
+  arta-accounts:
+    <<: *safe
+    image: postgres:16.3
+    user: postgres
+    environment:
+      PGHOST: db
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      PGDATABASE: sso
+    command:
+      - sh
+      - -c
+      - psql -v ON_ERROR_STOP=1 -f /accounts.sql && touch /tmp/ready && exec sleep infinity
+    volumes:
+      - ./account/accounts.sql:/accounts.sql:ro
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/ready"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    depends_on:
+      sso: { condition: service_healthy }
+
   # Accounts and logins
   sso:
     <<: *safe
@@ -159,6 +192,8 @@ services:
       NOTIFICATIONS_URL: http://notifications:3000
       NOTIFICATIONS_API_KEY: ${NOTIFICATIONS_API_KEY:-local-only-notifications-key-change-it-on-servers}
       APP_URL: ${APP_URL:-http://localhost:${WEB_PORT:-5173}}
+      # Of the backoffice, which takes care of the accounts of every project
+      ADMIN_KEYS_SHA256: ${LOGINS_ADMIN_KEY_SHA256:-91c784e9822dcf1f11489b11a78099c27dad8633893379b87c963a9a8d3c2ce1}
       # It only knows the SHA-256 of the key
       PROJECTS: >-
         [{"id": "gestao", "name": "ARTA Gestão de Empresas", "keys_sha256":
