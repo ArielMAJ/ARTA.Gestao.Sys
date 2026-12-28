@@ -106,6 +106,15 @@ function assist(messages) {
     if (answers.length) return ready;
     return call("save_category", { name: "Fardas" });
   }
+  if (said.includes("foram 80 km")) {
+    if (answers.length) return ready;
+    const [{ kind: _, written_total: __, ...one }] = page(true);
+    const values = Object.entries({ ...one, f_km: 80 })
+      .filter(([key]) => key.startsWith("f_"))
+      .map(([key, value]) => ({ field: key.slice(2), value }));
+    const { form, date, status, partner } = one;
+    return call("create_service", { form, date, status, partner, values, replaces: 1 });
+  }
   if (said.includes("convide")) {
     if (answers.length) return ready;
     return call("invite_person", { email: "ana@example.com", role: "staff" });

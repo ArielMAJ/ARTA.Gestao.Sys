@@ -1,5 +1,5 @@
 import { asAdmin, ask, giveFeature, sell } from "../api.js";
-import { button, expect, openAdd, test } from "../fixtures.js";
+import { button, expect, star, tell, test } from "../fixtures.js";
 
 interface Rules {
   rules: { allowance_period: string };
@@ -36,21 +36,14 @@ test("what the AI used is seen in bars, and credits only go on when someone says
   // No amount of anything, only how much was used
   await expect(page.getByText(/\d+ créditos/)).toHaveCount(0);
 
-  await page.goto("/capture");
-  await expect(button(page, "IA: 0% utilizado")).toBeVisible();
-  const chooser = page.waitForEvent("filechooser");
-  await button(page, "Selecionar fotos").click();
-  await (await chooser).setFiles("notebook.png");
-  await button(page, "Processar").click();
-  await expect(page.getByText(/3 registros? para revisão/)).toBeVisible();
+  await tell(page, "", 1);
+  await expect(page.getByText("3 registros para revisão")).toBeVisible();
 
   // The session ended, and not the week
-  await page.goto("/capture");
-  await button(page, "Novo envio").click();
+  await page.goto("/expenses");
+  await star(page).click();
   const notice = page.getByText(/^Limite da sessão atingido/);
   await expect(notice).toBeVisible();
-  // On a phone it is below what was read. It has to fit from side to side
-  await notice.scrollIntoViewIfNeeded();
   await expect(notice).toBeInViewport({ ratio: 1 });
   await button(page, "Continuar com créditos extras").click();
   await expect(notice).toBeHidden();
@@ -81,23 +74,17 @@ test("when the AI stops, the way to a plan opens, and what was written stays", a
     session_allowance: 2,
   });
   await giveFeature("plans", owner.email);
-  await page.goto("/capture");
+  await page.goto("/assistant");
   const token = await page.evaluate(
     () => localStorage.getItem("gestao.session")!
   );
   const spending = `/companies/${id}/credits/spending`;
   await ask("PUT", spending, { enabled: false, monthly_limit: null }, token);
-  await page.reload();
-  const read = async () => {
-    await page.getByRole("textbox").last().fill("Abasteci 100 reais");
-    await button(page, "Processar").click();
-  };
   // Until the two of the session are used
   const title = page.getByRole("dialog").getByText("Limite da sessão atingido");
   await expect(async () => {
-    if (await button(page, "Novo envio").isVisible())
-      await button(page, "Novo envio").click();
-    await read();
+    await page.getByLabel("Digite sua mensagem").fill("Quanto gastei?");
+    await button(page, "Enviar").click();
     await expect(title).toBeVisible({ timeout: 4000 });
   }).toPass({ timeout: 40_000 });
 
@@ -110,16 +97,39 @@ test("when the AI stops, the way to a plan opens, and what was written stays", a
   await button(page, "Agora não").click();
   await expect(sheet).toBeHidden();
   // It says there what happened too, and it can be sent again
-  await expect(button(page, "Tentar novamente")).toBeVisible();
+  await button(page, "Tentar novamente").click();
+  await expect(title).toBeVisible();
+  await button(page, "Ver planos").last().click();
+  await expect(page).toHaveURL(/\/plans$/);
+  await expect(page.getByText("Essencial").first()).toBeVisible();
+});
 
-  // The same in a conversation
-  await page.goto("/");
-  if (await openAdd(page)) {
-    await page.getByPlaceholder("Digite sua mensagem").fill("Quanto gastei?");
-    await button(page, "Enviar").click();
-    await expect(title).toBeVisible();
-    await button(page, "Ver planos").last().click();
-    await expect(page).toHaveURL(/\/plans$/);
-    await expect(page.getByText("Essencial").first()).toBeVisible();
-  }
+test("close to the limit, one line says it, and shows how much is left", async ({
+  page,
+  owner,
+  office: { id },
+}) => {
+  const { rules } = await asAdmin<Rules>("GET", "credits");
+  await asAdmin("PUT", "credits", { ...rules, allowance_period: "week" });
+  await asAdmin("PUT", `companies/${id}/credits`, { allowance: 5 });
+  await giveFeature("plans", owner.email);
+  const line = button(page, /^\W*Uso da IA: 80% do limite da semana/);
+  await tell(page, "", 1);
+  await expect(page.getByText("3 registros para revisão")).toBeVisible();
+  await page.goto("/expenses");
+  await star(page).click();
+  await expect(page.getByText(/^Você está em/)).toBeVisible();
+  await expect(page.getByText(/^Uso da IA/)).toHaveCount(0);
+
+  await tell(page, "", 1);
+  await expect(page.getByText("3 registros para revisão")).toBeVisible();
+  await page.goto("/expenses");
+  await star(page).click();
+  const before = button(page, /IA: 80% utilizado/);
+  await expect(line.or(before)).toBeVisible();
+  test.skip((await before.count()) > 0, "This version always says it");
+  await line.click();
+  await expect(
+    page.getByRole("meter", { name: "Semana da empresa" })
+  ).toHaveAttribute("aria-valuenow", "80");
 });

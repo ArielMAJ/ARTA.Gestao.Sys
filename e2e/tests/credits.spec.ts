@@ -6,28 +6,22 @@ import {
   newCompany,
   newPerson,
 } from "../api.js";
-import { button, either, enter, expect, test } from "../fixtures.js";
+import { button, either, enter, expect, tell, test } from "../fixtures.js";
 
 test("the AI uses the credits of the company, and says when they are over", async ({
   page,
   owner,
   office: _,
 }) => {
-  await page.goto("/capture");
-  await expect(button(page, "30 créditos")).toBeVisible();
-  const chooser = page.waitForEvent("filechooser");
-  await button(page, either("Escolher fotos", "Selecionar fotos")).click();
-  await (await chooser).setFiles("notebook.png");
-  await button(page, either("Ler e preencher", "Processar")).click();
-  await expect(page.getByText(/3 (para conferir|registros? para revisão)/)).toBeVisible();
-  await expect(button(page, "28 créditos")).toBeVisible();
+  await tell(page, "", 1);
+  await expect(page.getByText("3 registros para revisão")).toBeVisible();
 
   // Where they went
-  await button(page, "28 créditos").click();
+  await page.goto("/usage");
+  await expect(page.getByText("28", { exact: true })).toBeVisible();
   await expect(page.getByText(either("Primeiros créditos", "Créditos iniciais"))).toBeVisible();
   await expect(page.getByText("+30")).toBeVisible();
   await expect(page.getByText("-2", { exact: true })).toBeVisible();
-  await button(page, "Fechar").last().click();
 
   // Nobody gets more by creating another company
   const token = await logIn(owner);
@@ -54,19 +48,13 @@ test("without credits nothing is read, and everything else works", async ({
   test.skip(isMobile, "The admin has one login at a time");
   const admin = await logIn(ADMINS.credits);
   await ask("POST", `/admin/companies/${id}/credits`, { amount: -30 }, admin);
-  await page.goto("/capture");
-  await expect(button(page, "Sem créditos")).toBeVisible();
-  await expect(page.getByText(/Não há créditos para isso agora|Créditos insuficientes/)).toBeVisible();
+  await tell(page, "Qual é a receita deste mês?");
+  await expect(page.getByText(/^Créditos insuficientes/).first()).toBeVisible();
+  await page.goto("/usage");
   await expect(button(page, "Apoiar no GitHub")).toBeVisible();
   await expect(button(page, either("Pedir mais", "Solicitar créditos"))).toBeVisible();
-  await page.getByPlaceholder(/Escreva|Texto/).fill("guincho 340 km, 1.250,00");
-  await button(page, either("Ler e preencher", "Processar")).click();
-  await expect(
-    page
-      .getByText(/A empresa não tem créditos para isso agora|Créditos insuficientes/)
-      .first()
-  ).toBeVisible();
-  await button(page, "Novo serviço").click();
+  await page.goto("/services");
+  await button(page, "Novo serviço").first().click();
   await expect(page).toHaveURL(/services\/new/);
 });
 

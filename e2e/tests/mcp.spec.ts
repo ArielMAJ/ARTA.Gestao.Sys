@@ -1,13 +1,12 @@
 import { createHash, randomBytes } from "node:crypto";
+import type { Page } from "@playwright/test";
 import { API_URL } from "../api.js";
 import { button, either, expect, test } from "../fixtures.js";
 
 const BACK = "http://127.0.0.1:9/callback";
 
-test("another assistant connects, and uses the data of one company", async ({
-  page,
-  office: _,
-}) => {
+/** What another assistant does until it can ask for something in the name of the person */
+async function connect(page: Page, scope: string) {
   const registered = await fetch(`${API_URL}/register`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -26,7 +25,7 @@ test("another assistant connects, and uses the data of one company", async ({
     client_id,
     redirect_uri: BACK,
     response_type: "code",
-    scope: "gestao:read",
+    scope,
     state: "abc",
     code_challenge: createHash("sha256").update(verifier).digest("base64url"),
     code_challenge_method: "S256",
@@ -70,6 +69,14 @@ test("another assistant connects, and uses the data of one company", async ({
         params: { name, arguments: args },
       }),
     });
+  return call;
+}
+
+test("another assistant connects, and uses the data of one company", async ({
+  page,
+  office: _,
+}) => {
+  const call = await connect(page, "gestao:read");
   const partners = await call("list_partners");
   expect(await partners.text()).toContain("Seguros Norte");
 
@@ -78,4 +85,32 @@ test("another assistant connects, and uses the data of one company", async ({
   await button(page, either("Desconectar", "Revogar")).click();
   await expect(page.getByText(either("Nenhum app conectado.", "Nenhuma integração."))).toBeVisible();
   expect((await call("list_partners")).status).toBe(401);
+});
+
+test("who has access is only confirmed in the app, in a page with only that", async ({
+  page,
+  office: _,
+}) => {
+  const call = await connect(page, "gestao:read gestao:write");
+  const asked = await call("invite_person", {
+    email: "ana@example.com",
+    role: "staff",
+    confirmed: true,
+  });
+  const [, id] = (await asked.text()).match(/(?:open=|confirm\/)([0-9a-f-]{36})/)!;
+  await page.goto(`/confirm/${id}`);
+  const title = page.getByText("Confirmação", { exact: true });
+  const none = page.getByText(/Unmatched Route/);
+  await expect(title.or(none).first()).toBeVisible();
+  test.skip((await none.count()) > 0, "This version shows it with the others");
+  await expect(page.getByText("ana@example.com")).toBeVisible();
+  await button(page, "Confirmar").click();
+  await button(page, "Concluir").click();
+  await expect(page.getByText("Convite criado", { exact: false })).toBeVisible();
+  await page.goto("/team");
+  await expect(page.getByText("ana@example.com")).toBeVisible();
+  // It isn't asked for again
+  await page.goto(`/confirm/${id}`);
+  await expect(page.getByText("ana@example.com")).toBeVisible();
+  await expect(button(page, "Confirmar")).toHaveCount(0);
 });
