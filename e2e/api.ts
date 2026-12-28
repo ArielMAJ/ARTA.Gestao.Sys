@@ -10,20 +10,6 @@ export interface Account {
 
 const PASSWORD = "Only-for-tests-1!";
 
-/**
- * Each account has one login, so what runs at the same time needs different ones. They
- * are the first accounts of a new system, which `make up-e2e` makes admins.
- */
-export const ADMINS = {
-  page: { name: "Ada Admin", email: "e2e-page@example.com", password: PASSWORD },
-  api: { name: "Ana Admin", email: "e2e-api@example.com", password: PASSWORD },
-  credits: {
-    name: "Alda Admin",
-    email: "e2e-credits@example.com",
-    password: PASSWORD,
-  },
-};
-
 const random = () => Math.random().toString(36).slice(2, 10);
 
 export const newPerson = (name = "Maria Teste"): Account => ({
@@ -101,19 +87,37 @@ export async function newCompany(
   return { id, token, forms };
 }
 
-/** One login for all the files, which `global-setup` makes, as an account has only one */
-let adminToken: Promise<string> | undefined;
+/** What the backoffice changes in the other services, with its keys. */
+const BACKOFFICE = {
+  flags: {
+    url: process.env.FLAGS_URL ?? "http://localhost:5007",
+    key: "local-only-backoffice-flags-key-change-it-on-servers",
+  },
+  credits: {
+    url: process.env.CREDITS_URL ?? "http://localhost:5008",
+    key: "local-only-backoffice-credits-key-change-it-on-servers",
+  },
+};
 
-/** What only the admins of the platform do. */
-export async function asAdmin<T>(
+async function manage<T>(
+  service: keyof typeof BACKOFFICE,
   method: string,
   path: string,
   body?: object
 ): Promise<T> {
-  adminToken ??= Promise.resolve(
-    process.env.ADMIN_TOKEN ?? logIn(ADMINS.api)
-  );
-  return ask<T>(method, `/admin/${path}`, body, await adminToken);
+  const { url, key } = BACKOFFICE[service];
+  const response = await fetch(url + path, {
+    method,
+    headers: {
+      "API-KEY": key,
+      "X-PROJECT": "gestao",
+      "Content-Type": "application/json",
+    },
+    body: body && JSON.stringify(body),
+  });
+  const text = await response.text();
+  if (!response.ok) throw new Error(`${service} ${method} ${path}: ${text}`);
+  return text ? JSON.parse(text) : (undefined as T);
 }
 
 /** With people, only for them, so that the tests of other files don't notice. */
@@ -122,7 +126,8 @@ export async function turn(
   isOn: boolean,
   people?: string[]
 ): Promise<void> {
-  await asAdmin("PUT", `features/${feature}`, {
+  await manage("flags", "PUT", `/flags/${feature}`, {
+    changed_by: "e2e",
     enabled: isOn,
     rollout: people ? "users" : "everyone",
     percentage: 0,
@@ -139,7 +144,7 @@ interface Rules {
 /** One more person, without taking it from who the other tests gave it to. */
 export async function giveFeature(key: string, email: string): Promise<void> {
   const users = async () =>
-    (await asAdmin<Rules[]>("GET", "features")).find((one) => one.key === key)
+    (await manage<Rules[]>("flags", "GET", "/flags")).find((one) => one.key === key)
       ?.users ?? [];
   // Two at the same time could write over each other
   for (let tries = 0; tries < 10; tries++) {
@@ -148,6 +153,36 @@ export async function giveFeature(key: string, email: string): Promise<void> {
     if ((await users()).includes(email)) return;
   }
   throw new Error(`${email} doesn't have ${key}`);
+}
+
+/** What every company gets comes back each week, as it is online. */
+export async function renewWeekly(): Promise<void> {
+  // Without what isn't chosen
+  const { used_today: _, defaults: __, ...rules } = await manage<{
+    used_today: number;
+    defaults: object;
+  }>("credits", "GET", "/rules");
+  await manage("credits", "PUT", "/rules", {
+    ...rules,
+    allowance_period: "week",
+    changed_by: "e2e",
+  });
+}
+
+/** What one company has, different from the others. */
+export const allow = (company: string, rules: object): Promise<void> =>
+  manage("credits", "PUT", `/owners/${company}/rules`, {
+    ...rules,
+    changed_by: "e2e",
+  });
+
+/** Negative takes them back. Its first ones only exist after someone looks at them. */
+export async function giveCredits(company: string, amount: number): Promise<void> {
+  await manage("credits", "GET", `/owners/${company}?person=${company}`);
+  await manage("credits", "POST", `/owners/${company}/gifts`, {
+    amount,
+    given_by: "e2e",
+  });
 }
 
 const BILLING_URL = process.env.BILLING_URL ?? "http://localhost:5005";

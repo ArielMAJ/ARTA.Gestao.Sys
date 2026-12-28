@@ -1,9 +1,5 @@
-import { asAdmin, ask, giveFeature, sell } from "../api.js";
+import { allow, ask, giveFeature, renewWeekly, sell } from "../api.js";
 import { button, expect, star, tell, test, isAt } from "../fixtures.js";
-
-interface Rules {
-  rules: { allowance_period: string };
-}
 
 test("what the AI used is seen in bars, and credits only go on when someone says so", async ({
   page,
@@ -11,9 +7,8 @@ test("what the AI used is seen in bars, and credits only go on when someone says
   office: { id },
 }) => {
   // Nobody has something that comes back in the other tests, so they don't notice it
-  const { rules } = await asAdmin<Rules>("GET", "credits");
-  await asAdmin("PUT", "credits", { ...rules, allowance_period: "week" });
-  await asAdmin("PUT", `companies/${id}/credits`, {
+  await renewWeekly();
+  await allow(id, {
     allowance: 10,
     session_allowance: 2,
   });
@@ -67,9 +62,8 @@ test("when the AI stops, the way to a plan opens, and what was written stays", a
   office: { id },
 }) => {
   await sell();
-  const { rules } = await asAdmin<Rules>("GET", "credits");
-  await asAdmin("PUT", "credits", { ...rules, allowance_period: "week" });
-  await asAdmin("PUT", `companies/${id}/credits`, {
+  await renewWeekly();
+  await allow(id, {
     allowance: 10,
     session_allowance: 2,
   });
@@ -114,9 +108,8 @@ test("close to the limit, one line says it, and shows how much is left", async (
   owner,
   office: { id },
 }) => {
-  const { rules } = await asAdmin<Rules>("GET", "credits");
-  await asAdmin("PUT", "credits", { ...rules, allowance_period: "week" });
-  await asAdmin("PUT", `companies/${id}/credits`, { allowance: 5 });
+  await renewWeekly();
+  await allow(id, { allowance: 5 });
   await giveFeature("plans", owner.email);
   const line = button(page, /^\W*Uso da IA: 80% do limite da semana/);
   await tell(page, "", 1);

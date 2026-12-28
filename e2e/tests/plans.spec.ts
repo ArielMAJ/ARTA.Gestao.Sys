@@ -1,11 +1,11 @@
 import type { Page } from "@playwright/test";
 import {
-  asAdmin,
   ask,
   giveFeature,
   newCompany,
   newPerson,
   register,
+  renewWeekly,
   sell,
 } from "../api.js";
 import { button, enter, expect, test } from "../fixtures.js";
@@ -13,8 +13,7 @@ import { button, enter, expect, test } from "../fixtures.js";
 test.beforeAll(async () => {
   await sell();
   // As it is online: the plans are of a week
-  const { rules } = await asAdmin<{ rules: object }>("GET", "credits");
-  await asAdmin("PUT", "credits", { ...rules, allowance_period: "week" });
+  await renewWeekly();
 });
 
 const link = (page: Page, name: string | RegExp) =>
