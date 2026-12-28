@@ -80,21 +80,19 @@ test("what couldn't be loaded doesn't stop the others", async ({ page, isMobile,
 
 test("on a computer, it fits the height of the window", async ({ page, isMobile, office: _ }) => {
   test.skip(isMobile, "A phone has the short list");
-  await page.setViewportSize({ width: 1440, height: 800 });
+  await page.setViewportSize({ width: 1440, height: 940 });
   await page.goto("/settings");
-  await expect(link(page, "Itens excluídos")).toBeVisible();
   const invite = button(page, "Convidar");
   await expect(invite).toBeVisible();
-  await page.waitForTimeout(800);
+  await expect(page.getByText(/cadastrou a empresa/)).toBeVisible();
   const end = async () => {
     const box = (await invite.boundingBox())!;
     return box.y + box.height;
   };
-  // In the version before, it was as tall as what is in it
-  test.skip((await end()) > 800, "This version is taller than the window");
-  await expect(link(page, "Itens excluídos")).toBeInViewport({ ratio: 1 });
-  // It uses the room of a taller one
-  await page.setViewportSize({ width: 1440, height: 940 });
-  await expect.poll(end).toBeGreaterThan(860);
+  // In the version before, it ended where what is in it ended
+  test.skip((await end()) < 860, "This version doesn't use the whole window");
   expect(await end()).toBeLessThan(940);
+  await page.setViewportSize({ width: 1440, height: 760 });
+  await expect.poll(end).toBeLessThan(760);
+  await expect(link(page, "Itens excluídos")).toBeInViewport({ ratio: 1 });
 });
