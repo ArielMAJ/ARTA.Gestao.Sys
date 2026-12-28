@@ -62,6 +62,9 @@ services:
       ADMIN_KEYS_SHA256: ${GESTAO_ADMIN_KEY_SHA256:-8b31dff976681eb09430c36ab5f40a8fb4276455f4dd947988e40dda09caac8e}
       # The tests make many requests and accounts from one address
       LIMITS_MULTIPLIER: ${LIMITS_MULTIPLIER:-1}
+      # As it is online, where only Vercel can write the place of who is asking. The
+      # tests write it here, to be in another country
+      CLIENT_ADDRESS_HEADER: x-real-ip
       # By default a pretend model, which costs nothing. See the README to use a real one
       AI_PROVIDER: ${AI_PROVIDER:-gateway}
       AI_GATEWAY_URL: ${AI_GATEWAY_URL:-http://ai:3000/v1}

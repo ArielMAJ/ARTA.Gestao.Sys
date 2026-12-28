@@ -81,6 +81,7 @@ function invoice(one, percentOff = 0, amount = undefined) {
   const full = amount ?? itemOf(one).price.unit_amount;
   return make("in", {
     status: "paid",
+    currency: itemOf(one).price.currency,
     amount_paid: Math.round((full * (100 - percentOff)) / 100),
     status_transitions: { paid_at: now() },
     payments: {
@@ -189,15 +190,18 @@ const amountOf = (page) => {
     : Number(line.price_data.unit_amount);
   return Math.round((full * (100 - offOf(page))) / 100);
 };
+const currencyOf = ({ line_items: [line] }) =>
+  line.price_data?.currency ?? known.get(line.price).currency;
 const trialOf = (page) => Number(page.subscription_data?.trial_period_days ?? 0);
 
 /** What happens after someone pays. */
-async function pay(page) {
+async function pay(page, card) {
   page.status = "complete";
   if (!isPlan(page)) {
     Object.assign(page, {
       payment_status: "paid",
       amount_total: amountOf(page),
+      currency: currencyOf(page),
       payment_intent: `pi_${randomBytes(9).toString("hex")}`,
     });
     return tell("checkout.session.completed", page);
@@ -212,10 +216,10 @@ async function pay(page) {
     cancel_at_period_end: false,
     cancel_at: null,
     metadata: page.subscription_data.metadata,
-    // Another card each time, or only the first person would have a trial
+    // Another card each time, unless the person says which one
     default_payment_method: {
       id: "pm",
-      card: { fingerprint: randomBytes(9).toString("hex") },
+      card: { fingerprint: card || randomBytes(9).toString("hex") },
     },
     items: { data: [{ id: "si", price, current_period_end: ends }] },
   });
@@ -291,16 +295,17 @@ createServer(async (request, response) => {
       if (asked.status !== "open") return page(show("This page is over", ""), 410);
       if (request.method === "POST") {
         // The person comes back before the news arrive, as it can happen
-        void pay(asked);
+        void pay(asked, new URLSearchParams(await read(request)).get("card"));
         return send(303, "text/plain", "", { Location: asked.success_url });
       }
       const amount = (amountOf(asked) / 100).toFixed(2);
+      const symbol = currencyOf(asked) === "usd" ? "US$" : "R$";
       const days = trialOf(asked);
       return page(
         show(
           "Pretend payment",
-          `<p>${days ? `${days} days free, then` : "Total:"} R$ ${amount}</p>
-          <form method="post"><button>Pay</button></form>
+          `<p>${days ? `${days} days free, then` : "Total:"} ${symbol} ${amount}</p>
+          <form method="post"><input name="card" placeholder="Another card" aria-label="Card"><button>Pay</button></form>
           <a href="${escape(asked.cancel_url)}">Back</a>`
         )
       );
