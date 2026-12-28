@@ -13,7 +13,11 @@ import { createServer } from "node:http";
 
 const { PUBLIC_URL, CLIENT_ID, CLIENT_SECRET, REDIRECT_URI } = process.env;
 /** The backoffice lets the first two in, in ADMIN_IDS */
-const PEOPLE = { ada: "Ada Admin", ana: "Ana Admin", bia: "Bia Visitante" };
+const PEOPLE = {
+  "5a6c1f0e-0000-4000-8000-000000000ada": "Ada Admin",
+  "5a6c1f0e-0000-4000-8000-000000000a2a": "Ana Admin",
+  bia: "Bia Visitante",
+};
 
 const { publicKey, privateKey } = generateKeyPairSync("rsa", {
   modulusLength: 2048,

@@ -12,7 +12,8 @@ diagrams wrong also changes the diagram, in the same pull request. Each service 
 flowchart LR
     owner(["Who runs a company"]) --> system
     team(["Who works in it"]) -->|"their own services"| system
-    platform(["Who takes care of the platform"]) -->|"looks, turns features on"| system
+    platform(["Who takes care of the platform"]) -->|"accounts, companies, features, prices"| backoffice["ARTA.Backoffice"]
+    backoffice -->|"takes care of it, and opens it as a user"| system
     assistant["Claude, Gemini CLI, ..."] -->|"MCP, with what a person allowed"| system
     system["ARTA Gestão de Empresas"] --> gemini["Gemini"]
     system --> email["Email server"]
@@ -40,6 +41,8 @@ flowchart TD
     backoffice -->|"changes, with an admin key"| flags
     backoffice --> credits
     backoffice --> billing
+    backoffice -->|"accounts, and opening the app as one of them"| sso
+    backoffice -->|"companies and limits of the AI"| api
     api --> gateway["Vercel AI Gateway, or Google"] --> gemini["Gemini"]
 ```
 
@@ -49,10 +52,10 @@ The six ARTA services serve other projects too. Each project has its own key in 
 
 | | Decides |
 |---|---|
-| ARTA.SSO | Who the person is, and if the login still works |
+| ARTA.SSO | Who the person is, if the login still works, and if support can open the app as them |
 | ARTA.Gestao.API | In which companies the person is, with which role |
 | PostgreSQL | That a request for one company never reads another one |
-| ARTA.Flags | What is on, changed in the app by who takes care of the platform |
+| ARTA.Flags | What is on, changed in the backoffice |
 | ARTA.Credits | How much of the AI each company can use, with rules changed in the same place |
 | ARTA.Billing | Which plan each company has, and what was paid. What each limit counts is only known by ARTA.Gestao.API |
 | ARTA.Support | What happened to each ticket, as the team moves it in Jira |
