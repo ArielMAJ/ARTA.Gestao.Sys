@@ -99,6 +99,11 @@ test("when the AI stops, the way to a plan opens, and what was written stays", a
   // It says there what happened too, and it can be sent again
   await button(page, "Tentar novamente").click();
   await expect(title).toBeVisible();
+  // Closing it doesn't lose the way to go on
+  await button(page, "Agora não").click();
+  await expect(sheet).toBeHidden();
+  await button(page, "Ver opções").click();
+  await expect(title).toBeVisible();
   await button(page, "Ver planos").last().click();
   await expect(page).toHaveURL(/\/plans$/);
   await expect(page.getByText("Essencial").first()).toBeVisible();
