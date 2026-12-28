@@ -32,6 +32,9 @@ export const newPerson = (name = "Maria Teste"): Account => ({
   password: PASSWORD,
 });
 
+/** Of any country. The same one in two companies doesn't have a second trial. */
+export const newTaxId = () => `T-${random()}${random()}`.toUpperCase();
+
 export async function ask<T>(
   method: string,
   path: string,
@@ -76,7 +79,7 @@ export async function newCompany(
   const { id } = await ask<{ id: string }>(
     "POST",
     "/companies",
-    { tax_id: "11.222.333/0001-81", name, template: "towing" },
+    { tax_id: newTaxId(), name, template: "towing" },
     token
   );
   const forms = await ask<Office["forms"]>(
