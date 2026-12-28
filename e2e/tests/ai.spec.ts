@@ -10,7 +10,7 @@ test("a photo becomes services that are only saved after someone looks", async (
   await expect(page.getByText(/1\.250,00/)).toBeVisible();
   await expect(page.getByText(/total escrito é R\$.284,00/)).toBeVisible();
   await button(page, "Salvar 2 conferidos").click();
-  await expect(page.getByText("1 registro para revisão")).toBeVisible();
+  await expect(button(page, "Descartar")).toHaveCount(1);
 
   await page.goto("/services");
   await expect(page.getByText("ABC1D23")).toBeVisible();

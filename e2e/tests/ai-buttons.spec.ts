@@ -1,12 +1,12 @@
 import type { Page } from "@playwright/test";
-import { button, expect, star, test } from "../fixtures.js";
+import { button, expect, isAt, star, test } from "../fixtures.js";
 
 async function fillIn(page: Page) {
   await expect(button(page, "Salvar").last()).toBeVisible();
   // In a conversation. A sheet is over the star, and has a button
   const over = button(page, "Abrir o assistente");
   await ((await over.count()) ? over : star(page)).click();
-  await expect(page.getByText("você revisa antes de salvar", { exact: false })).toBeVisible();
+  await expect(isAt(page)).toBeVisible();
   await page.getByLabel("Digite sua mensagem").fill("o que foi combinado");
   await button(page, "Enviar").last().click();
   await expect(page.getByText("Formulário preenchido.", { exact: false }).first()).toBeVisible();

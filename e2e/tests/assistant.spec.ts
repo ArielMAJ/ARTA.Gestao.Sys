@@ -24,7 +24,7 @@ test("a photo becomes records in a conversation, and they are saved there", asyn
   // Read as a notebook: the assistant alone would only look at the month
   await expect(page.getByText(three)).toBeVisible();
   await button(page, /Salvar \d conferidos/).click();
-  await expect(page.getByText("1 registro para revisão")).toBeVisible();
+  await expect(button(page, "Descartar")).toHaveCount(1);
   await page.goto("/expenses");
   await expect(page.getByText(/Posto Exemplo/)).toBeVisible();
 });

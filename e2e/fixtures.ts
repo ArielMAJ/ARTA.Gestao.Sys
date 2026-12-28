@@ -31,7 +31,11 @@ export async function tell(page: Page, text: string, photos = 0) {
   await page.goto("/assistant");
   if (photos) {
     const chooser = page.waitForEvent("filechooser");
-    await button(page, "Selecionar fotos").click();
+    // On a phone, it is one of the options of "+"
+    await button(page, either("Selecionar fotos", "Anexar")).first().click();
+    if (await button(page, "Anexar").isVisible()) {
+      await button(page, "Selecionar fotos").click();
+    }
     await (await chooser).setFiles(Array(photos).fill("notebook.png"));
   }
   if (text) await page.getByLabel("Digite sua mensagem").fill(text);
@@ -88,3 +92,10 @@ export const test = base.extend<{
 });
 
 export { expect };
+
+/** Where the assistant says that the person is. It was written, and now it is an icon */
+export const isAt = (page: Page, type = "") =>
+  page
+    .getByLabel(new RegExp(`^Você está em: ${type}`))
+    .or(page.getByText(new RegExp(`^Você está em: ${type}`)))
+    .first();
