@@ -1,4 +1,4 @@
-import { ADMINS, ask, logIn } from "../api.js";
+import { ask, giveCredits, logIn } from "../api.js";
 import { button, either, expect, tell, test } from "../fixtures.js";
 
 test("the AI uses the credits of the company, and says when they are over", async ({
@@ -35,12 +35,9 @@ test("the AI uses the credits of the company, and says when they are over", asyn
 
 test("without credits nothing is read, and everything else works", async ({
   page,
-  isMobile,
   office: { id },
 }) => {
-  test.skip(isMobile, "The admin has one login at a time");
-  const admin = await logIn(ADMINS.credits);
-  await ask("POST", `/admin/companies/${id}/credits`, { amount: -30 }, admin);
+  await giveCredits(id, -30);
   await tell(page, "Qual é a receita deste mês?");
   await expect(page.getByText(/^Créditos insuficientes/).first()).toBeVisible();
   await page.goto("/usage");

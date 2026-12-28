@@ -20,7 +20,7 @@ e2e: ## Use the app in a browser, as a person would. It needs a new system, from
 .PHONY: up-e2e
 up-e2e: repositories ## Start a new system for the browser tests. It deletes what the last one had.
 	$(COMPOSE) --profile e2e down --volumes
-	ADMIN_USER_IDS=1,2,3 LIMITS_MULTIPLIER=40 EMAILS_PER_HOUR=2000 EMAILS_PER_DAY=2000 \
+	FLAGS_REMEMBER_SECONDS=0 LIMITS_MULTIPLIER=40 EMAILS_PER_HOUR=2000 EMAILS_PER_DAY=2000 \
 		MAILBOX_ALLOWS='@example\.com$$' EMAIL_WAIT_SECONDS=0 $(COMPOSE) --profile e2e up --build --wait
 
 .PHONY: logs
