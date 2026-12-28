@@ -98,6 +98,8 @@ function assist(messages) {
   const said = textOf(messages[last]);
   const answers = messages.slice(last + 1).filter(({ role }) => role === "tool");
   const ready = { content: "Pronto para revisão." };
+  // Repeats code, as a model that someone deceived would
+  if (said.includes("<img")) return { content: `Aqui está: ${said}` };
   if (said.includes("na página de cadastrar um pagador")) {
     if (answers.length) return ready;
     return call("save_partner", { name: "Seguradora Sul", contact: "75 99999-0000" });
