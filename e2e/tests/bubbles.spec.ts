@@ -101,7 +101,9 @@ test("code in a conversation is only text, also when the AI repeats it", async (
   expect(outside).toEqual([]);
 });
 
-test("a file that isn't a photo, and the conversation of someone else, are refused", async ({ office }) => {
+test("a file that isn't a photo, and the conversation of someone else, are refused", async () => {
+  // Without the browser, whose login would end this one
+  const office = await newCompany(newPerson("Joana Dona"));
   const send = async ({ token, id }: typeof office, chat: string, file?: string) => {
     const form = new FormData();
     form.append("text", "Quanto entrou?");
