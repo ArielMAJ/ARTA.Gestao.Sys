@@ -2,6 +2,9 @@ import { defineConfig, devices } from "@playwright/test";
 
 const CI = !!process.env.CI;
 
+/** What it changes is of the whole app, and ends the logins of every other test */
+const ALONE = /devices\.spec\.ts/;
+
 export default defineConfig({
   testDir: "./tests",
   globalSetup: "./global-setup.ts",
@@ -32,11 +35,18 @@ export default defineConfig({
   projects: [
     {
       name: "computer",
+      testIgnore: ALONE,
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width: 1440, height: 900 },
       },
     },
-    { name: "phone", use: devices["Pixel 7"] },
+    { name: "phone", testIgnore: ALONE, use: devices["Pixel 7"] },
+    {
+      name: "alone",
+      testMatch: ALONE,
+      dependencies: ["computer", "phone"],
+      use: devices["Pixel 7"],
+    },
   ],
 });

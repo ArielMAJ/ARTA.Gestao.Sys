@@ -52,7 +52,7 @@ The six ARTA services serve other projects too. Each project has its own key in 
 
 | | Decides |
 |---|---|
-| ARTA.SSO | Who the person is, if the login still works, and if support can open the app as them |
+| ARTA.SSO | Who the person is, if the login still works, in which devices the account is open, and if support can open the app as them. How long a login lasts and in how many devices is chosen for each app in the backoffice |
 | ARTA.Gestao.API | In which companies the person is, with which role |
 | PostgreSQL | That a request for one company never reads another one |
 | ARTA.Flags | What is on, changed in the backoffice |
