@@ -35,6 +35,8 @@ test("an expense has a link that opens it", async ({ page, office: _ }) => {
   await choose(page, "Categoria", "Combustível");
   await page.getByLabel("Fornecedor").fill("Posto Central");
   await button(page, "Salvar").click();
+  // The sheet also says the category while it closes
+  await expect(page.getByLabel("Fornecedor")).toHaveCount(0);
   await page.getByText("Combustível").first().click();
   const [, link] = (await shared(page)).match(
     /^Veja esta despesa da Guincho Boa Viagem: (http\S+)$/
