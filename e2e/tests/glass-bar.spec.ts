@@ -2,8 +2,13 @@ import type { Page } from "@playwright/test";
 import { type Office, ask, giveFeature, takeFeature } from "../api.js";
 import { button, expect, star, test } from "../fixtures.js";
 
-/** The new menu, behind the flag `glass-bar`: over the pages on a phone, and one that
- * can have only the icons on a computer. */
+/** The new menus: over the pages on a phone, behind the flag `glass-bar`, and one that
+ * can have only the icons on a computer, behind `glass-menu`. */
+const FLAGS = { phone: "glass-bar", computer: "glass-menu" };
+const flagsOf = (project: string) =>
+  project === "phone"
+    ? { its: FLAGS.phone, other: FLAGS.computer }
+    : { its: FLAGS.computer, other: FLAGS.phone };
 
 const bar = (page: Page) => page.locator("[data-glass]");
 const tabs = (page: Page) => page.getByRole("tablist");
@@ -19,9 +24,9 @@ const finger = async (page: Page) => {
     });
   return {
     down: (x: number, y: number) => touch("touchStart", x, y),
-    move: async (from: number, to: number, y: number) => {
-      for (let step = 1; step <= 12; step++) {
-        await touch("touchMove", from + ((to - from) * step) / 12, y);
+    move: async (from: number, to: number, y: number, steps = 12) => {
+      for (let step = 1; step <= steps; step++) {
+        await touch("touchMove", from + ((to - from) * step) / steps, y);
         await page.waitForTimeout(16);
       }
     },
@@ -57,8 +62,8 @@ const manyServices = async (page: Page, { id, forms }: Office) => {
   );
 };
 
-test.beforeEach(async ({ page, office: _, owner }) => {
-  await giveFeature("glass-bar", owner.email);
+test.beforeEach(async ({ page, office: _, owner }, { project }) => {
+  await giveFeature(flagsOf(project.name).its, owner.email);
   await page.goto("/");
   await page.reload();
 });
@@ -145,6 +150,51 @@ test.describe("on a phone", () => {
     await expect(page).toHaveURL(/\/$/);
     await page.waitForTimeout(700);
     expect(await places()).toEqual([0]);
+  });
+
+  test("a slow finger along the bar never shows a page out of its place", async ({ page }) => {
+    await page.waitForTimeout(500);
+    const home = await middle(page, "Início");
+    const expenses = await middle(page, "Despesas");
+    // Where each page is in every frame, as someone would see it
+    await page.evaluate(() => {
+      const seen: { jump: number; hole: number }[] = [];
+      let was = new Map<Element, number>();
+      const look = () => {
+        const now = new Map(
+          [...document.querySelectorAll("[data-track] > *")]
+            .filter((one) => getComputedStyle(one).visibility === "visible")
+            .map((one) => [one as Element, one.getBoundingClientRect().left])
+        );
+        const jumps = [...now].map(([one, left]) => Math.abs(left - (was.get(one) ?? left)));
+        // The part of the screen without any page
+        const covered = [...now.values()].reduce(
+          (sum, left) => sum + Math.max(0, innerWidth - Math.abs(left)),
+          0
+        );
+        seen.push({ jump: Math.max(0, ...jumps), hole: innerWidth - covered });
+        was = now;
+        requestAnimationFrame(look);
+      };
+      Object.assign(window, { seen });
+      requestAnimationFrame(look);
+    });
+    const hand = await finger(page);
+    await hand.down(home.x, home.y);
+    // One px at a time, and trembling, as a finger does, where a page gives place to another
+    for (let x = home.x; x < expenses.x + 4; x++) {
+      await hand.move(x, x + 1, home.y, 1);
+      if (Math.abs(x - (home.x + expenses.x) / 2) < 3) await hand.move(x + 1, x - 2, home.y, 2);
+    }
+    const seen = await page.evaluate(
+      () => (window as unknown as { seen: { jump: number; hole: number }[] }).seen
+    );
+    await hand.up();
+    const width = page.viewportSize()!.width;
+    expect(seen.length).toBeGreaterThan(100);
+    expect(seen.filter(({ jump }) => jump > width / 4)).toEqual([]);
+    expect(seen.filter(({ hole }) => hole > 2)).toEqual([]);
+    await expect(page).toHaveURL(/expenses$/);
   });
 
   test("after a finger along the bar, the place where it began still answers", async ({ page }) => {
@@ -297,7 +347,9 @@ test("turning it off brings the menu of before, as it was", async ({ page, owner
   const isPhone = project.name === "phone";
   await expect(isPhone ? bar(page) : button(page, "Recolher o menu")).toBeVisible();
   if (!isPhone) await button(page, "Recolher o menu").click();
-  await takeFeature("glass-bar", owner.email);
+  await takeFeature(flagsOf(project.name).its, owner.email);
+  // The one of the other kind of screen changes nothing in this one
+  await giveFeature(flagsOf(project.name).other, owner.email);
   await page.reload();
   await expect(star(page)).toBeVisible();
   await expect(bar(page)).toHaveCount(0);
