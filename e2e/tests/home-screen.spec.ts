@@ -163,8 +163,8 @@ test("nothing is under the camera or the bar of gestures", async ({ page, office
     );
     expect(highest, path).toBeGreaterThanOrEqual(TOP);
   }
-  await page.goto("/more");
-  await button(page, "Convidar pessoas").click();
+  await page.goto("/team");
+  await button(page, "Convidar").click();
   const save = button(page, "Convidar").last();
   await expect(save).toBeVisible();
   await expect
