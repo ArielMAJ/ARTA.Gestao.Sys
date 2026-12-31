@@ -141,19 +141,23 @@ interface Rules {
   users: string[];
 }
 
-/** One more person, without taking it from who the other tests gave it to. */
-export async function giveFeature(key: string, email: string): Promise<void> {
-  const users = async () =>
-    (await manage<Rules[]>("flags", "GET", "/flags")).find((one) => one.key === key)
-      ?.users ?? [];
+const whoHas = async (key: string) =>
+  (await manage<Rules[]>("flags", "GET", "/flags")).find((one) => one.key === key)
+    ?.users ?? [];
+
+/** One more person, or one less, without changing it for who the other tests gave it to. */
+async function setFeature(key: string, email: string, has: boolean): Promise<void> {
   // Two at the same time could write over each other
   for (let tries = 0; tries < 10; tries++) {
-    await turn(key, true, [...new Set([...(await users()), email])]);
+    const others = (await whoHas(key)).filter((one) => one !== email);
+    await turn(key, true, has ? [...others, email] : others);
     await new Promise((done) => setTimeout(done, 200 + Math.random() * 300));
-    if ((await users()).includes(email)) return;
+    if ((await whoHas(key)).includes(email) === has) return;
   }
-  throw new Error(`${email} doesn't have ${key}`);
+  throw new Error(`${key} didn't change for ${email}`);
 }
+export const giveFeature = (key: string, email: string) => setFeature(key, email, true);
+export const takeFeature = (key: string, email: string) => setFeature(key, email, false);
 
 /** What every company gets comes back each week, as it is online. */
 export async function renewWeekly(): Promise<void> {
