@@ -278,8 +278,14 @@ test.describe("on a computer", () => {
     await expect(page.getByRole("tab", { name: "Serviços" })).toHaveText("Serviços");
   });
 
-  test("everything of the menu before it is there", async ({ page }) => {
-    for (const name of ["Assistente", "Convidar pessoas", "Minha conta", "Sair"]) {
+  test("everything of the menu before it is there", async ({ page, owner }) => {
+    await giveFeature("plans", owner.email);
+    await page.reload();
+    const refer = page.getByRole("link", { name: "Indicar empresas" });
+    await refer.click();
+    await expect(page).toHaveURL(/referrals$/);
+    await expect(refer).toHaveAttribute("aria-current", "page");
+    for (const name of ["Assistente", "Minha conta", "Sair"]) {
       await expect(button(page, name).first()).toBeVisible();
     }
     await button(page, "Assistente").click();
